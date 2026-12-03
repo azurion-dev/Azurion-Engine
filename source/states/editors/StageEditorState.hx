@@ -38,11 +38,15 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 
 	var camGame:FlxCamera;
 	public var camHUD:FlxCamera;
+	var stageBackground:FlxSprite;
 
 	var UI_stagebox:PsychUIBox;
 	var UI_box:PsychUIBox;
 	var spriteList_box:PsychUIBox;
 	var stageSprites:Array<StageEditorMetaSprite> = [];
+	var selectionLocked:Bool = false;
+	var lockedSelection:Int = -1;
+	var rightDragLocked:Bool = false;
 	public function new(stageToLoad:String = 'stage', cachedJson:StageFile = null)
 	{
 		lastLoadedStage = stageToLoad;
@@ -80,6 +84,13 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		FlxG.camera.follow(null, LOCKON, 0);
 
 		loadJsonAssetDirectory();
+		// Stage backgrounds are part of the stage data. Keep the editor backdrop
+		// neutral so the custom stage image is not hidden by the menu sketch.
+		stageBackground = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF202020);
+		stageBackground.setGraphicSize(FlxG.width, FlxG.height);
+		stageBackground.updateHitbox();
+		stageBackground.scrollFactor.set();
+		stageBackground.cameras = [camGame];
 		gf = new Character(0, 0, stageJson._editorMeta != null ? stageJson._editorMeta.gf : 'gf');
 		gf.visible = !(stageJson.hide_girlfriend);
 		gf.scrollFactor.set(0.95, 0.95);
@@ -191,6 +202,9 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 				trace('$num: ${spr.type}, ${spr.name}');*/
 		}
 
+		// objects that failed to load leave holes, which would desync the list from stageSprites
+		stageSprites = [for (s in stageSprites) if(s != null) s];
+
 		for (character in ['gf', 'dad', 'boyfriend'])
 			if(!list.exists(character))
 				stageSprites.push(new StageEditorMetaSprite({type: character}, Reflect.field(this, character)));
@@ -294,6 +308,12 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		spriteListRadioGroup = new PsychUIRadioGroup(10, 10, [], 25, 18, false, 200);
 		spriteListRadioGroup.cameras = [camHUD];
 		spriteListRadioGroup.onClick = function() {
+			// The list is always allowed to change the selected sprite.
+			if(spriteListRadioGroup.checked >= 0)
+			{
+				selectionLocked = true;
+				lockedSelection = spriteListRadioGroup.checked;
+			}
 			trace('Selected sprite: ${spriteListRadioGroup.checkedRadio.label}');
 			updateSelectedUI();
 		}
@@ -352,73 +372,34 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 			var spr = stageSprites[selected];
 			if(spr == null || StageData.reservedNames.contains(spr.type)) return;
 
-			var copiedSpr = new ModchartSprite();
-			var copiedMeta:StageEditorMetaSprite = new StageEditorMetaSprite(null, copiedSpr);
-			for (field in Reflect.fields(spr))
+			// Duplicate through the exact same path used when a stage is loaded (JSON deep copy -> sprite),
+			// so the copy keeps position, scale, scroll, flip, alpha, angle, image and animations
+			// and never touches the arrays of the original sprite.
+			try
 			{
-				if(field == 'sprite') continue; //do NOT copy sprite or it might get messy
+				var data:Dynamic = haxe.Json.parse(haxe.Json.stringify(spr.formatToJson()));
+				data.name = findUnoccupiedName('${spr.name}_copy');
+				data.x = spr.x + 40;
+				data.y = spr.y + 40;
+				if(data.scale == null) data.scale = [1, 1];
+				if(data.scroll == null) data.scroll = [1, 1];
 
-				try
+				var made:Map<String, FlxSprite> = StageData.addObjectsToState([data], null, null, null, null, true);
+				var newSpr:FlxSprite = made.get(data.name);
+				if(newSpr == null)
 				{
-					var fld:Dynamic = Reflect.getProperty(spr, field);
-					if(fld is Array)
-					{
-						var arr:Array<Dynamic> = fld;
-						arr = arr.copy();
-						if(arr != null)
-						{
-							for (k => v in arr)
-							{
-								var indices:Array<Int> = v.indices;
-								if(indices != null) indices = indices.copy();
-	
-								var offs:Array<Int> = v.offsets;
-								if(offs != null) offs = offs.copy();
-
-								fld[k] = {
-									anim: v.anim,
-									name: v.name,
-									fps: v.fps,
-									loop: v.loop,
-									indices: indices,
-									offsets: offs
-								}
-							}
-						}
-						fld = arr;
-					}
-
-					Reflect.setProperty(copiedMeta, field, fld);
-					//trace('success? $field');
+					showOutput('Could not duplicate this sprite!', true);
+					return;
 				}
-				catch(e:Dynamic)
-				{
-					//trace('failed: $field');
-				}
+
+				var copiedMeta:StageEditorMetaSprite = new StageEditorMetaSprite(data, newSpr);
+				copiedMeta.name = data.name;
+				insertMeta(copiedMeta, 1);
 			}
-
-			if(copiedMeta.animations != null)
+			catch(e:Dynamic)
 			{
-				for (num => anim in copiedMeta.animations)
-				{
-					if(anim == null || anim.anim == null) continue;
-	
-					if(anim.indices != null && anim.indices.length > 0)
-						copiedSpr.animation.addByIndices(anim.anim, anim.name, anim.indices, '', anim.fps, anim.loop);
-					else
-						copiedSpr.animation.addByPrefix(anim.anim, anim.name, anim.fps, anim.loop);
-	
-					if(anim.offsets != null && anim.offsets.length > 1)
-						copiedSpr.addOffset(anim.anim, anim.offsets[0], anim.offsets[1]);
-	
-					if(copiedSpr.animation.curAnim == null || copiedMeta.firstAnimation == anim.anim)
-						copiedSpr.playAnim(anim.anim, true);
-				}
+				showOutput('Could not duplicate this sprite: $e', true);
 			}
-			copiedMeta.setScale(copiedMeta.scale[0], copiedMeta.scale[1]);
-			copiedMeta.setScrollFactor(copiedMeta.scroll[0], copiedMeta.scroll[1]);
-			copiedMeta.name = findUnoccupiedName('${copiedMeta.name}_copy');
-			insertMeta(copiedMeta, 1);
 		});
 		buttonDuplicate.cameras = [camHUD];
 		buttonDuplicate.normalStyle.bgColor = FlxColor.BLUE;
@@ -620,10 +601,18 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 				folderList.push(folder);
 		#end
 
-		var saveButton:PsychUIButton = new PsychUIButton(UI_box.width - 90, UI_box.height - 50, 'Save', function() {
+		var saveButton:PsychUIButton = new PsychUIButton(UI_box.width - 90, UI_box.height - 50, 'Save XML', function() {
 			saveData();
 		});
 		tab_group.add(saveButton);
+		var saveAzButton:PsychUIButton = new PsychUIButton(UI_box.width - 190, UI_box.height - 50, 'Save AZ', function() {
+			saveAzStageData();
+		});
+		tab_group.add(saveAzButton);
+		var saveJsonButton:PsychUIButton = new PsychUIButton(UI_box.width - 290, UI_box.height - 50, 'Save JSON', function() {
+			saveJsonData();
+		});
+		tab_group.add(saveJsonButton);
 
 		directoryDropDown = new PsychUIDropDownMenu(objX, objY, folderList, function(sel:Int, selected:String) {
 			stageJson.directory = selected;
@@ -1129,10 +1118,12 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		{
 			var characterPath:String = 'stages/$selected.json';
 			var path:String = Paths.getPath(characterPath, TEXT, null, true);
+			var xmlPath:String = Paths.getPath('stages/$selected.xml', TEXT, null, true);
+			var azPath:String = Paths.getPath('stages/$selected.azstages', TEXT, null, true);
 			#if MODS_ALLOWED
-			if (FileSystem.exists(path))
+			if (FileSystem.exists(path) || FileSystem.exists(xmlPath) || FileSystem.exists(azPath))
 			#else
-			if (Assets.exists(path))
+			if (Assets.exists(path) || Assets.exists(xmlPath) || Assets.exists(azPath))
 			#end
 			{
 				stageJson = StageData.getStageFile(selected);
@@ -1287,9 +1278,11 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		var foldersToCheck:Array<String> = Mods.directoriesWithFile(Paths.getSharedPath(), 'stages/');
 		for (folder in foldersToCheck)
 			for (file in FileSystem.readDirectory(folder))
-				if(file.toLowerCase().endsWith('.json'))
+				if(file.toLowerCase().endsWith('.json') || file.toLowerCase().endsWith('.xml') || file.toLowerCase().endsWith('.azstages'))
 				{
-					var stageToCheck:String = file.substr(0, file.length - '.json'.length);
+					var lowerFile:String = file.toLowerCase();
+					var extension:String = lowerFile.endsWith('.azstages') ? '.azstages' : (lowerFile.endsWith('.xml') ? '.xml' : '.json');
+					var stageToCheck:String = file.substr(0, file.length - extension.length);
 					if(!stageList.contains(stageToCheck))
 						stageList.push(stageToCheck);
 				}
@@ -1313,6 +1306,15 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 			}
 			else UI_box.selectedName = 'Data';
 		}
+	}
+
+	function mouseOverEditorUI():Bool
+	{
+		var uiObjects:Array<Dynamic> = [UI_stagebox, UI_box, spriteList_box, focusRadioGroup, createPopup, outputTxt];
+		for (ui in uiObjects)
+			if(ui != null && ui.visible && FlxG.mouse.overlaps(ui, camHUD))
+				return true;
+		return helpBg != null && helpBg.visible;
 	}
 
 	public function UIEvent(id:String, sender:Dynamic)
@@ -1345,7 +1347,53 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		outputTime = Math.max(0, outputTime - elapsed);
 		outputTxt.alpha = outputTime;
 
-		if(PsychUIInputText.focusOn != null) return;
+		if(PsychUIInputText.focusOn != null)
+		{
+			FlxG.mouse.visible = true;
+			return;
+		}
+		var mouseOverUI:Bool = mouseOverEditorUI();
+		// Capture the movement before hiding the native cursor.
+		var mouseDeltaX:Float = FlxG.mouse.deltaScreenX;
+		var mouseDeltaY:Float = FlxG.mouse.deltaScreenY;
+		var rightDraggingNow:Bool = FlxG.mouse.pressedRight && !mouseOverUI;
+		rightDragLocked = rightDraggingNow;
+		FlxG.mouse.visible = !rightDragLocked;
+
+		// Clicking a character or sprite in the scene selects it directly.
+		if(FlxG.mouse.justPressed && !FlxG.mouse.pressedRight
+			&& !mouseOverUI)
+		{
+			var clickedSceneSprite:Bool = false;
+			for (i in 0...stageSprites.length)
+			{
+				var candidate = stageSprites[stageSprites.length - i - 1];
+				if(candidate != null && candidate.visible && FlxG.mouse.overlaps(candidate.sprite, camGame))
+				{
+					clickedSceneSprite = true;
+					if(!selectionLocked)
+					{
+						var radioIndex:Int = spriteListRadioGroup.labels.length - (stageSprites.length - i - 1) - 1;
+						if(radioIndex >= 0 && radioIndex < spriteListRadioGroup.labels.length)
+						{
+							spriteListRadioGroup.checked = radioIndex;
+							selectionLocked = true;
+							lockedSelection = radioIndex;
+							checkUIOnObject();
+							updateSelectedUI();
+						}
+					}
+					break;
+				}
+			}
+			if(!clickedSceneSprite && selectionLocked)
+			{
+				selectionLocked = false;
+				lockedSelection = -1;
+				spriteListRadioGroup.checked = -1;
+				updateSelectedUI();
+			}
+		}
 
 		if(FlxG.keys.justPressed.ESCAPE)
 		{
@@ -1438,43 +1486,64 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 
 		var moveX:Float = 0;
 		var moveY:Float = 0;
-		if (FlxG.keys.justPressed.LEFT) moveX -= 5 * shiftMult * ctrlMult;
-		if (FlxG.keys.justPressed.RIGHT) moveX += 5 * shiftMult * ctrlMult;
-		if (FlxG.keys.justPressed.UP) moveY -= 5 * shiftMult * ctrlMult;
-		if (FlxG.keys.justPressed.DOWN) moveY += 5 * shiftMult * ctrlMult;
-
-		if(FlxG.mouse.pressedRight && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
+		if(!mouseOverUI)
 		{
-			moveX += FlxG.mouse.deltaScreenX * ctrlMult;
-			moveY += FlxG.mouse.deltaScreenY * ctrlMult;
-			_updateCamera();
+			// Continuous movement while a key is held, instead of one nudge per press.
+			var keyboardMove:Float = elapsed * 250 * shiftMult * ctrlMult;
+			if (FlxG.keys.pressed.LEFT) moveX -= keyboardMove;
+			if (FlxG.keys.pressed.RIGHT) moveX += keyboardMove;
+			if (FlxG.keys.pressed.UP) moveY -= keyboardMove;
+			if (FlxG.keys.pressed.DOWN) moveY += keyboardMove;
+		}
+
+		if(!mouseOverUI && FlxG.mouse.wheel != 0)
+		{
+			FlxG.camera.zoom = FlxMath.bound(FlxG.camera.zoom + FlxG.mouse.wheel * 0.05, minZoom, maxZoom);
+		}
+
+		if(!mouseOverUI && FlxG.mouse.pressedRight && (mouseDeltaX != 0 || mouseDeltaY != 0))
+		{
+			FlxG.camera.scroll.x += mouseDeltaX * ctrlMult;
+			FlxG.camera.scroll.y += mouseDeltaY * ctrlMult;
+			FlxG.camera.target = null;
+			focusRadioGroup.checked = -1;
+		}
+		else if(!mouseOverUI && FlxG.mouse.pressed && (FlxG.mouse.deltaScreenX != 0 || FlxG.mouse.deltaScreenY != 0))
+		{
+			moveX += FlxG.mouse.deltaScreenX / FlxG.camera.zoom * ctrlMult;
+			moveY += FlxG.mouse.deltaScreenY / FlxG.camera.zoom * ctrlMult;
 		}
 
 		if(moveX != 0 || moveY != 0)
 		{
 			var selected:Int = spriteListRadioGroup.checked;
-			if(selected < 0) return;
-
-			var spr = stageSprites[spriteListRadioGroup.labels.length - selected - 1];
-			if(spr != null)
+			if(selected >= 0)
 			{
-				var displayX:Float, displayY:Float;
-				spr.x = displayX = Math.round(spr.x + moveX);
-				spr.y = displayY = Math.round(spr.y + moveY);
-				var char:Character = cast spr.sprite;
-				switch(spr.type)
+				var spr = stageSprites[spriteListRadioGroup.labels.length - selected - 1];
+				if(spr != null)
 				{
-					case 'boyfriend':
-						stageJson.boyfriend[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.boyfriend[1] = displayY = spr.y - char.positionArray[1];
-					case 'gf':
-						stageJson.girlfriend[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.girlfriend[1] = displayY = spr.y - char.positionArray[1];
-					case 'dad':
-						stageJson.opponent[0] = displayX = spr.x - char.positionArray[0];
-						stageJson.opponent[1] = displayY = spr.y - char.positionArray[1];
+					var displayX:Float, displayY:Float;
+					spr.x = displayX = Math.round(spr.x + moveX);
+					spr.y = displayY = Math.round(spr.y + moveY);
+					var char:Character = null;
+					switch(spr.type)
+					{
+						case 'boyfriend':
+							char = cast spr.sprite;
+							stageJson.boyfriend[0] = displayX = spr.x - char.positionArray[0];
+							stageJson.boyfriend[1] = displayY = spr.y - char.positionArray[1];
+						case 'gf':
+							char = cast spr.sprite;
+							stageJson.girlfriend[0] = displayX = spr.x - char.positionArray[0];
+							stageJson.girlfriend[1] = displayY = spr.y - char.positionArray[1];
+						case 'dad':
+							char = cast spr.sprite;
+							stageJson.opponent[0] = displayX = spr.x - char.positionArray[0];
+							stageJson.opponent[1] = displayY = spr.y - char.positionArray[1];
+					}
+					posTxt.text = 'X: $displayX\nY: $displayY';
+					unsavedProgress = true;
 				}
-				posTxt.text = 'X: $displayX\nY: $displayY';
 			}
 		}
 	}
@@ -1484,6 +1553,8 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 	{
 		if(persistentDraw || subState == null)
 		{
+			if(stageBackground != null)
+				stageBackground.draw();
 
 			for (basic in stageSprites)
 				if(basic.visible)
@@ -1607,12 +1678,48 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 		var data = haxe.Json.stringify(stageJson, '\t');
 		if (data.length > 0)
 		{
+			var xml:Xml = Xml.createElement('stage');
+			xml.set('name', lastLoadedStage);
+			xml.addChild(Xml.createCData(data));
+			var exportData:String = xml.toString();
 			_file = new FileReference();
 			_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
 			_file.addEventListener(Event.CANCEL, onSaveCancel);
 			_file.addEventListener(IOErrorEvent.IO_ERROR, onSaveError);
-			_file.save(data, '$lastLoadedStage.json');
+			_file.save(exportData, '$lastLoadedStage.xml');
 		}
+	}
+
+	function saveAzStageData()
+	{
+		if(_file != null) return;
+
+		saveObjectsToJson();
+		var container:Dynamic = {
+			format: 'azstages',
+			version: 1,
+			stage: lastLoadedStage,
+			data: stageJson
+		};
+		var exportData:String = haxe.Json.stringify(container, '\t');
+		_file = new FileReference();
+		_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
+		_file.addEventListener(Event.CANCEL, onSaveCancel);
+		_file.addEventListener(IOErrorEvent.IO_ERROR, onSaveError);
+		_file.save(exportData, '$lastLoadedStage.azstages');
+	}
+
+	function saveJsonData()
+	{
+		if(_file != null) return;
+
+		saveObjectsToJson();
+		var exportData:String = haxe.Json.stringify(stageJson, '\t');
+		_file = new FileReference();
+		_file.addEventListener(#if desktop Event.SELECT #else Event.COMPLETE #end, onSaveComplete);
+		_file.addEventListener(Event.CANCEL, onSaveCancel);
+		_file.addEventListener(IOErrorEvent.IO_ERROR, onSaveError);
+		_file.save(exportData, '$lastLoadedStage.json');
 	}
 
 	var _file:FileReference;
@@ -1722,7 +1829,7 @@ class StageEditorState extends MusicBeatState implements PsychUIEventHandler.Psy
 
 			createPopup.visible = createPopup.active = false;
 			#if MODS_ALLOWED
-			var modFolder:String = (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0) ? Paths.mods('${Mods.currentModDirectory}/images/') : Paths.mods('images/');
+			var modFolder:String = (Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0) ? Paths.mods('${Mods.currentModDirectory}/shared/images/') : Paths.mods('shared/images/');
 			openSubState(new BasePrompt(480, 160, 'This file is not inside Psych Engine.', function(state:BasePrompt)
 			{
 				var txt:FlxText = new FlxText(0, state.bg.y + 60, 460, 'Copy to: "$modFolder"?', 11);

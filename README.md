@@ -8,16 +8,14 @@ Refer to [the Build Instructions](/docs/BUILDING.md)
 
 ## Customization:
 
-If you wish to disable things like *Lua Scripts* or *Video Cutscenes*, you can refer to the `Project.xml` file.
+If you wish to disable things like *Video Cutscenes*, you can refer to the `Project.xml` file.
 
 Inside `Project.xml`, you will find several variables to customize Psych Engine to your liking.
 
 To start you off, disabling *Video Cutscenes* should be simple, simply delete the line `"VIDEOS_ALLOWED"` or comment it out by wrapping the line in XML-like comments, like this: `<!-- YOUR_LINE_HERE -->`
 
-Same goes for *Lua Scripts*, comment out or delete the line with `LUA_ALLOWED`, this and other customization options are all available within the `Project.xml` file.
-
-## Softcoding (.lua/.hx)
-For this you can head over to [the wiki](https://shadowmario.github.io/psychengine.lua)
+## Softcoding (.hx)
+HScript (`.hx`) is supported for mod scripting. Lua scripting is not included in Azurion Engine.
 
 There you can learn how to use the 212 PlayState funcions in your mod!
 
@@ -36,7 +34,6 @@ There you can learn how to use the 212 PlayState funcions in your mod!
 * MAJigsaw77 - .MP4 Video Loader Library (hxvlc).
 * iFlicky - Composer of Psync, Tea Time and some sound effects.
 * KadeDev - Fixed some issues on Chart Editor and Other PRs.
-* superpowers04 - LUA JIT Fork.
 * CheemsAndFriends - Creator of FlxAnimate.
 * Ezhalt - Pessy's Easter Egg Jingle.
 * MaliciousBunny - Video for the Final Update.
@@ -54,7 +51,7 @@ There you can learn how to use the 212 PlayState funcions in your mod!
 ![Main Menu](docs/img/MainMenu.png)
 
 ## Mod Support
-* Probably one of the main points of this engine, you can code in .lua files outside of the source code, making your own weeks without even messing with the source!
+* You can code in `.hx` files outside of the source code, making your own weeks without even messing with the source!
 * Comes with a Mod Organizing/Disabling Menu.
 ![Mod Support](docs/img/ModsMenu.png)
 

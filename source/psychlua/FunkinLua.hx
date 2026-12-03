@@ -1584,11 +1584,8 @@ class FunkinLua {
 			var resultStr:String = Lua.tostring(lua, result);
 			if(resultStr != null && result != 0) {
 				trace(resultStr);
-				#if windows
-				lime.app.Application.current.window.alert(resultStr, 'Error on lua script!');
-				#else
+				states.ErrorState.showScriptError('$scriptName\n$resultStr');
 				luaTrace('$scriptName\n$resultStr', true, false, FlxColor.RED);
-				#end
 				lua = null;
 				return;
 			}

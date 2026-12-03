@@ -94,6 +94,7 @@ class Mods
 	inline public static function directoriesWithFile(path:String, fileToFind:String, mods:Bool = true)
 	{
 		var foldersToCheck:Array<String> = [];
+		var modFileVariants:Array<String> = getModDirectoryVariants(fileToFind);
 		//Main folder
 		if(FileSystem.exists(path + fileToFind))
 			foldersToCheck.push(path + fileToFind);
@@ -112,23 +113,45 @@ class Mods
 			// Global mods first
 			for(mod in Mods.getGlobalMods())
 			{
-				var folder:String = Paths.mods(mod + '/' + fileToFind);
-				if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(folder);
+				for(modFile in modFileVariants)
+				{
+					var folder:String = Paths.mods(mod + '/' + modFile);
+					if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(folder);
+				}
 			}
 
 			// Then "PsychEngine/mods/" main folder
-			var folder:String = Paths.mods(fileToFind);
-			if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(Paths.mods(fileToFind));
+			for(modFile in modFileVariants)
+			{
+				var folder:String = Paths.mods(modFile);
+				if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(folder);
+			}
 
 			// And lastly, the loaded mod's folder
 			if(Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
 			{
-				var folder:String = Paths.mods(Mods.currentModDirectory + '/' + fileToFind);
-				if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(folder);
+				for(modFile in modFileVariants)
+				{
+					var folder:String = Paths.mods(Mods.currentModDirectory + '/' + modFile);
+					if(FileSystem.exists(folder) && !foldersToCheck.contains(folder)) foldersToCheck.push(folder);
+				}
 			}
 		}
 		#end
 		return foldersToCheck;
+	}
+
+	static function getModDirectoryVariants(fileToFind:String):Array<String>
+	{
+		var normalized:String = fileToFind.split('\\').join('/');
+		var variants:Array<String> = [normalized];
+
+		if(normalized == 'characters/' || normalized == 'custom_events/' || normalized == 'custom_notetypes/')
+			variants.push('data/' + normalized);
+		else if(normalized == 'images/' || normalized == 'music/' || normalized == 'songs/' || normalized == 'sounds/')
+			variants.push('shared/' + normalized);
+
+		return variants;
 	}
 
 	public static function getPack(?folder:String = null):Dynamic
@@ -136,7 +159,8 @@ class Mods
 		#if MODS_ALLOWED
 		if(folder == null) folder = Mods.currentModDirectory;
 
-		var path = Paths.mods(folder + '/pack.json');
+		var path = Paths.mods(folder + '/_modpack.json');
+		if(!FileSystem.exists(path)) path = Paths.mods(folder + '/pack.json');
 		if(FileSystem.exists(path)) {
 			try {
 				#if sys

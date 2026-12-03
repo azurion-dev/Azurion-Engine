@@ -28,8 +28,14 @@ class Conductor
 	{
 		var data:Array<Rating> = arr;
 		for(i in 0...data.length-1) //skips last window (Shit)
-			if (diff <= data[i].hitWindow)
+		{
+			// V-Slice and Psych keep the regular timing windows. Kade is stricter.
+			var hitWindow:Float = data[i].hitWindow;
+			if(ClientPrefs.data.strumMode == 'V-Slice') hitWindow *= 0.9;
+			else if(ClientPrefs.data.strumMode == 'Kade') hitWindow *= 0.75;
+			if (diff <= hitWindow)
 				return data[i];
+		}
 
 		return data[data.length - 1];
 	}

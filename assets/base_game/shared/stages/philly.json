@@ -1,6 +1,6 @@
 {
 	"directory": "week3",
-	"defaultZoom": 1.05,
+	"defaultZoom": 0.8,
 	"stageUI": "",
 
 	"boyfriend": [770, 100],
@@ -14,12 +14,12 @@
 	"camera_speed": 1,
 
 	"preload": {
-		"images/philly/city": 3,
-		"images/philly/street": 3,
-		"images/philly/train": 3,
-		"images/philly/window": 3,
-		"images/philly/behindTrain": 2,
-		"images/philly/sky": 2
+		"images/stages/philly/city": 3,
+		"images/stages/philly/street": 3,
+		"images/stages/philly/train": 3,
+		"images/stages/philly/window": 3,
+		"images/stages/philly/behindTrain": 2,
+		"images/stages/philly/sky": 2
 	},
 
 	"_editorMeta": {

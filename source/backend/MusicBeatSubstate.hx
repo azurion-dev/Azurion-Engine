@@ -49,6 +49,7 @@ class MusicBeatSubstate extends FlxSubState
 		}
 
 		super.update(elapsed);
+		FlxG.mouse.visible = true;
 	}
 
 	private function updateSection():Void

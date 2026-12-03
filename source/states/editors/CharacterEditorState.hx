@@ -1061,7 +1061,7 @@ class CharacterEditorState extends MusicBeatState implements PsychUIEventHandler
 			}
 			else
 			{
-				FlxG.mouse.visible = false;
+				FlxG.mouse.visible = true;
 				MusicBeatState.switchState(new PlayState());
 			}
 			return;

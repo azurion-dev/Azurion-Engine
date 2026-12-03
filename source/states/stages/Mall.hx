@@ -10,12 +10,13 @@ class Mall extends BaseStage
 
 	override function create()
 	{
+		var xmlVisuals:Bool = hasStageObjects();
 		var bg:BGSprite = new BGSprite('christmas/bgWalls', -1000, -500, 0.2, 0.2);
 		bg.setGraphicSize(Std.int(bg.width * 0.8));
 		bg.updateHitbox();
-		add(bg);
+		if(!xmlVisuals) add(bg);
 
-		if(!ClientPrefs.data.lowQuality) {
+		if(!xmlVisuals && !ClientPrefs.data.lowQuality) {
 			upperBoppers = new BGSprite('christmas/upperBop', -240, -90, 0.33, 0.33, ['Upper Crowd Bob']);
 			upperBoppers.setGraphicSize(Std.int(upperBoppers.width * 0.85));
 			upperBoppers.updateHitbox();
@@ -28,13 +29,13 @@ class Mall extends BaseStage
 		}
 
 		var tree:BGSprite = new BGSprite('christmas/christmasTree', 370, -250, 0.40, 0.40);
-		add(tree);
+		if(!xmlVisuals) add(tree);
 
 		bottomBoppers = new MallCrowd(-300, 140);
 		add(bottomBoppers);
 
 		var fgSnow:BGSprite = new BGSprite('christmas/fgSnow', -600, 700);
-		add(fgSnow);
+		if(!xmlVisuals) add(fgSnow);
 
 		santa = new BGSprite('christmas/santa', -840, 150, 1, 1, ['santa idle in fear']);
 		add(santa);
@@ -64,7 +65,7 @@ class Mall extends BaseStage
 
 	function everyoneDance()
 	{
-		if(!ClientPrefs.data.lowQuality)
+		if(!ClientPrefs.data.lowQuality && upperBoppers != null)
 			upperBoppers.dance(true);
 
 		bottomBoppers.dance(true);

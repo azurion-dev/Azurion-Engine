@@ -15,7 +15,7 @@ class Difficulty
 	{
 		if(num == null) num = PlayState.storyDifficulty;
 
-		var filePostfix:String = list[num];
+		var filePostfix:String = (num >= 0 && num < list.length) ? list[num] : defaultDifficulty;
 		if(filePostfix != null && Paths.formatToSongPath(filePostfix) != Paths.formatToSongPath(defaultDifficulty))
 			filePostfix = '-' + filePostfix;
 		else
@@ -32,12 +32,12 @@ class Difficulty
 		{
 			var diffs:Array<String> = diffStr.trim().split(',');
 			var i:Int = diffs.length - 1;
-			while (i > 0)
+			while (i >= 0)
 			{
 				if(diffs[i] != null)
 				{
 					diffs[i] = diffs[i].trim();
-					if(diffs[i].length < 1) diffs.remove(diffs[i]);
+					if(diffs[i].length < 1) diffs.splice(i, 1);
 				}
 				--i;
 			}
@@ -55,7 +55,8 @@ class Difficulty
 
 	inline public static function copyFrom(diffs:Array<String>)
 	{
-		list = diffs.copy();
+		list = diffs == null ? defaultList.copy() : diffs.copy();
+		if(list.length < 1) resetList();
 	}
 
 	inline public static function getString(?num:Null<Int> = null, ?canTranslate:Bool = true):String

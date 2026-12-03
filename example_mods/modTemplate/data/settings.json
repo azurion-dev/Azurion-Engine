@@ -1,0 +1,19 @@
+[
+	{
+		"name": "Example Mod Toggle",
+		"description": "Example setting for your mod.",
+		"save": "exampleModToggle",
+		"type": "bool",
+		"value": false
+	},
+	{
+		"name": "Example Speed",
+		"description": "Example numeric setting for your mod.",
+		"save": "exampleSpeed",
+		"type": "float",
+		"value": 1,
+		"min": 0.5,
+		"max": 2,
+		"step": 0.1
+	}
+]

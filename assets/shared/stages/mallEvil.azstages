@@ -1,0 +1,123 @@
+{
+	"stage": "mallEvil",
+	"format": "azstages",
+	"data": {
+		"camera_boyfriend": [
+			0,
+			0
+		],
+		"preload": {
+			"images/christmas/evilTree": 3,
+			"images/christmas/evilBG": 3,
+			"images/christmas/evilSnow": 3
+		},
+		"_editorMeta": {
+			"boyfriend": "bf-christmas",
+			"dad": "monster-christmas",
+			"gf": "gf-christmas"
+		},
+		"boyfriend": [
+			1090,
+			100
+		],
+		"stageUI": "",
+		"girlfriend": [
+			400,
+			130
+		],
+		"defaultZoom": 1.05,
+		"objects": [
+			{
+				"x": -400,
+				"y": -500,
+				"scale": [
+					0.8,
+					0.8
+				],
+				"image": "stages/mall/evilBG",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "evilBackground",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.2,
+					0.2
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": 300,
+				"y": -300,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/evilTree",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "evilTree",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.2,
+					0.2
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -200,
+				"y": 700,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/evilSnow",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "evilSnow",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"type": "gf"
+			},
+			{
+				"type": "dad"
+			},
+			{
+				"type": "boyfriend"
+			}
+		],
+		"camera_girlfriend": [
+			0,
+			0
+		],
+		"opponent": [
+			100,
+			20
+		],
+		"directory": "week5",
+		"camera_speed": 1,
+		"hide_girlfriend": false,
+		"camera_opponent": [
+			0,
+			0
+		]
+	},
+	"version": 1
+}

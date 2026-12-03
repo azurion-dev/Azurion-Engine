@@ -33,6 +33,7 @@ class ControlsSubState extends MusicBeatSubstate
 		[true, 'Accept', 'accept', 'Accept'],
 		[true, 'Back', 'back', 'Back'],
 		[true, 'Pause', 'pause', 'Pause'],
+		[true, 'Dodge', 'dodge', 'Dodge'],
 		[false],
 		[false, 'VOLUME'],
 		[false, 'Mute', 'volume_mute', 'Volume Mute'],
@@ -481,17 +482,20 @@ class ControlsSubState extends MusicBeatSubstate
 
 		grpDisplay.forEachAlive(function(item:Alphabet) {
 			item.targetY = item.ID - num - addNum;
+			item.snapToPosition();
 		});
 
 		grpOptions.forEachAlive(function(item:Alphabet)
 		{
 			item.targetY = item.ID - num - addNum;
+			item.snapToPosition();
 			item.alpha = (item.ID - num == 0) ? 1 : 0.6;
 		});
 		grpBinds.forEachAlive(function(item:Alphabet)
 		{
 			var parent:Alphabet = grpOptions.members[item.ID];
 			item.targetY = parent.targetY;
+			item.snapToPosition();
 			item.alpha = parent.alpha;
 		});
 

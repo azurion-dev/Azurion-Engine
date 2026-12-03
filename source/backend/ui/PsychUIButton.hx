@@ -73,7 +73,6 @@ class PsychUIButton extends FlxSpriteGroup
 		if(forceCheckNext || FlxG.mouse.justMoved || FlxG.mouse.justPressed)
 		{
 			var overlapped:Bool = (FlxG.mouse.overlaps(bg, camera));
-
 			forceCheckNext = false;
 
 			if(!isClicked)

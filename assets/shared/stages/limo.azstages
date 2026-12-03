@@ -1,0 +1,272 @@
+{
+	"stage": "limo",
+	"format": "azstages",
+	"data": {
+		"camera_boyfriend": [
+			0,
+			0
+		],
+		"_editorMeta": {
+			"boyfriend": "bf-car",
+			"dad": "mom-car",
+			"gf": "gf-car"
+		},
+		"boyfriend": [
+			957,
+			-86
+		],
+		"girlfriend": [
+			355,
+			203
+		],
+		"stageUI": "normal",
+		"defaultZoom": 0.9,
+		"objects": [
+			{
+				"x": -120,
+				"y": -50,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoSunset",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "limoSunset",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.1,
+					0.1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -113,
+				"y": 431,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/bgLimo",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "limoBg",
+				"firstAnimation": "PINK",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "PINK",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": 186,
+				"y": 57,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoDancer",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "Dancer1",
+				"firstAnimation": "PINK",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "PINK",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": 488,
+				"y": 53,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoDancer",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "Dancer2",
+				"firstAnimation": "PINK",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"offsets": null,
+						"loop": true,
+						"fps": 24,
+						"anim": "PINK",
+						"indices": [],
+						"name": ""
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": 784,
+				"y": 52,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoDancer",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "Dancer3",
+				"firstAnimation": "PINK",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "PINK",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": 1152,
+				"y": 55,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoDancer",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "Dancer4",
+				"firstAnimation": "PINK",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"offsets": null,
+						"loop": true,
+						"fps": 24,
+						"anim": "PINK",
+						"indices": [],
+						"name": ""
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"type": "gf"
+			},
+			{
+				"x": -200,
+				"y": 621,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/limo/limoDrive",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "limoDrive",
+				"firstAnimation": "pink",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "pink",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"type": "dad"
+			},
+			{
+				"type": "boyfriend"
+			}
+		],
+		"camera_girlfriend": [
+			0,
+			0
+		],
+		"camera_speed": 1,
+		"directory": "",
+		"opponent": [
+			106,
+			150
+		],
+		"camera_opponent": [
+			0,
+			0
+		],
+		"hide_girlfriend": false
+	},
+	"version": 1
+}

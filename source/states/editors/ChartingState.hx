@@ -13,6 +13,7 @@ import lime.media.AudioBuffer;
 
 import flash.media.Sound;
 import flash.geom.Rectangle;
+import flash.net.FileFilter;
 
 import haxe.Json;
 import haxe.Exception;
@@ -24,6 +25,7 @@ import states.editors.content.Prompt;
 import states.editors.content.*;
 
 import backend.Song;
+import backend.AzChartCodec;
 import backend.StageData;
 import backend.Highscore;
 import backend.Difficulty;
@@ -3341,12 +3343,14 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			upperBox.isMinimized = true;
 			upperBox.bg.visible = false;
 
-			fileDialog.open(function()
+			fileDialog.open(null, 'Open Chart', [new FileFilter('Charts', '*.json;*.azchart')], function()
 			{
 				try
 				{
 					var filePath:String = fileDialog.path.replace('\\', '/');
-					var loadedChart:SwagSong = Song.parseJSON(fileDialog.data, filePath.substr(filePath.lastIndexOf('/')));
+					var loadedChart:SwagSong = filePath.toLowerCase().endsWith('.azchart')
+						? AzChartCodec.decode(fileDialog.data)
+						: Song.parseJSON(fileDialog.data, filePath.substr(filePath.lastIndexOf('/')));
 					if(loadedChart == null || !Reflect.hasField(loadedChart, 'song')) //Check if chart is ACTUALLY a chart and valid
 					{
 						showOutput('Error: File loaded is not a Psych Engine/FNF 0.2.x.x chart.', true);
@@ -3356,7 +3360,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 					var func:Void->Void = function()
 					{
 						loadChart(loadedChart);
-						Song.chartPath = fileDialog.path;
+						Song.chartPath = filePath.toLowerCase().endsWith('.azchart') ? fileDialog.path : null;
 						reloadNotesDropdowns();
 						prepareReload();
 						showOutput('Opened chart "${Song.chartPath}" successfully!');
@@ -3374,6 +3378,46 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		}, btnWid);
 		btn.text.alignment = LEFT;
 		tab_group.add(btn);
+
+		function addChartImporter(label:String, title:String, kind:String):Void
+		{
+			btnY += 20;
+			var importButton:PsychUIButton = new PsychUIButton(btnX, btnY, '  $label', function()
+			{
+				if(!fileDialog.completed) return;
+				upperBox.isMinimized = true;
+				upperBox.bg.visible = false;
+				fileDialog.open(null, title, [new FileFilter('Chart files', '*.json;*.chart')], function()
+				{
+					try
+					{
+						var imported:SwagSong = parseImportedChart(fileDialog.data, kind);
+						if(imported == null || imported.song == null || imported.notes == null)
+							throw 'The selected file is not a valid $kind chart.';
+						var applyImport:Void->Void = function()
+						{
+							loadChart(imported);
+							Song.chartPath = null;
+							reloadNotesDropdowns();
+							prepareReload();
+							showOutput('$kind chart imported successfully. Use Save as... to create an .azchart file.');
+						};
+						if(!ignoreProgressCheckBox.checked) openSubState(new Prompt('Warning: Any unsaved progress will be lost.', applyImport));
+						else applyImport();
+					}
+					catch(e:Dynamic)
+					{
+						showOutput('Import error: $e', true);
+					}
+				});
+			}, btnWid);
+			importButton.text.alignment = LEFT;
+			tab_group.add(importButton);
+		}
+
+		addChartImporter('Import Psych Engine...', 'Import Psych Engine Chart', 'Psych Engine');
+		addChartImporter('Import Vanilla...', 'Import Vanilla FNF Chart', 'Vanilla');
+		addChartImporter('Import Kade Engine...', 'Import Kade Engine Chart', 'Kade Engine');
 
 		btnY += 20;
 		var btn:PsychUIButton = new PsychUIButton(btnX, btnY, '  Open Autosave...', function()
@@ -3581,23 +3625,6 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 		btn.text.alignment = LEFT;
 		tab_group.add(btn);
 
-		if(SHOW_EVENT_COLUMN)
-		{
-			btnY += 20;
-			var btn:PsychUIButton = new PsychUIButton(btnX, btnY, '  Save Events...', function()
-			{
-				if(!fileDialog.completed) return;
-				upperBox.isMinimized = true;
-	
-				updateChartData();
-				fileDialog.save('events.json', PsychJsonPrinter.print({events: PlayState.SONG.events, format: 'psych_v1'}, ['events']),
-					function() showOutput('Events saved successfully to: ${fileDialog.path}'), null,
-					function() showOutput('Error on saving events!', true));
-			}, btnWid);
-			btn.text.alignment = LEFT;
-			tab_group.add(btn);
-		}
-
 		btnY++;
 		btnY += 20;
 		var btn:PsychUIButton = new PsychUIButton(btnX, btnY, '  Reload Chart', function()
@@ -3614,7 +3641,9 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 				{
 					try
 					{
-						var reloadedChart:SwagSong = Song.parseJSON(File.getContent(Song.chartPath));
+						var reloadedChart:SwagSong = Song.chartPath.toLowerCase().endsWith('.azchart')
+							? AzChartCodec.decode(File.getContent(Song.chartPath))
+							: Song.parseJSON(File.getContent(Song.chartPath));
 						loadChart(reloadedChart);
 						reloadNotesDropdowns();
 						prepareReload();
@@ -3850,7 +3879,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 						charterInput.onChange = function(old:String, cur:String) pack.metadata.charter = cur;
 
 						var diffs:Array<String> = pack.metadata.playData.difficulties;
-						if(diffs == null || diffs.length < 0) pack.metadata.playData.difficulties = diffs = ['easy', 'normal', 'hard'];
+						if(diffs == null || diffs.length <= 0) pack.metadata.playData.difficulties = diffs = ['easy', 'normal', 'hard'];
 						difficultiesInput = new PsychUIInputText(textX, textY + 42, 160, diffs.join(', '), 8);
 						difficultiesInput.cameras = state.cameras;
 						difficultiesInput.forceCase = LOWER_CASE;
@@ -3860,7 +3889,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 							var diffs:Array<String> = pack.metadata.playData.difficulties;
 							for (num => diff in diffs)
-								diffs[num] = Paths.formatToSongPath(diff);
+								diffs[num] = Paths.formatToSongPath(diff.trim());
 
 							while(diffs.contains('')) //Clear invalids cuz people might be stupid
 								diffs.remove('');
@@ -4030,7 +4059,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 			PlayState.chartingMode = false;
 			MusicBeatState.switchState(new states.editors.MasterEditorMenu());
 			FlxG.sound.playMusic(Paths.music('freakyMenu'));
-			FlxG.mouse.visible = false;
+			FlxG.mouse.visible = true;
 		}, btnWid);
 		btn.text.alignment = LEFT;
 		tab_group.add(btn);
@@ -4590,16 +4619,16 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	function saveChart(canQuickSave:Bool = true)
 	{
 		updateChartData();
-		var chartData:String = PsychJsonPrinter.print(PlayState.SONG, ['sectionNotes', 'events']);
-		if(canQuickSave && Song.chartPath != null)
+		var chartData:String = AzChartCodec.encode(PlayState.SONG);
+		if(canQuickSave && Song.chartPath != null && Song.chartPath.toLowerCase().endsWith('.azchart'))
 		{
 			File.saveContent(Song.chartPath, chartData);
 			showOutput('Chart saved successfully to: ${Song.chartPath}');
 		}
 		else
 		{
-			var chartName:String = Paths.formatToSongPath(PlayState.SONG.song) + '.json';
-			if(Song.chartPath != null) chartName = Song.chartPath.substr(Song.chartPath.lastIndexOf('/')).trim();
+			var chartName:String = Paths.formatToSongPath(PlayState.SONG.song) + '.azchart';
+			if(Song.chartPath != null && Song.chartPath.toLowerCase().endsWith('.azchart')) chartName = Song.chartPath.substr(Song.chartPath.lastIndexOf('/') + 1).trim();
 			fileDialog.save(chartName, chartData,
 				function()
 				{
@@ -4610,6 +4639,22 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 
 				}, null, function() showOutput('Error on saving chart!', true));
 		}
+	}
+
+	function parseImportedChart(raw:String, kind:String):SwagSong
+	{
+		var chart:SwagSong = Song.parseJSON(raw, kind, null);
+		if(chart == null) return null;
+		if(chart.notes == null && Reflect.hasField(chart, 'songNotes'))
+		{
+			Reflect.setField(chart, 'notes', Reflect.field(chart, 'songNotes'));
+		}
+		if(chart.format == null) chart.format = 'psych_v1_imported';
+		// Old vanilla/Kade sections use lengthInSteps and pre-1.0 note lanes.
+		if(kind != 'Psych Engine' || chart.format == null || !chart.format.startsWith('psych_v1'))
+			Song.convert(chart);
+		if(chart.events == null) chart.events = [];
+		return chart;
 	}
 	
 	inline function getCurChartSection()
@@ -4805,7 +4850,7 @@ class ChartingState extends MusicBeatState implements PsychUIEventHandler.PsychU
 	function goToPlayState()
 	{
 		persistentUpdate = false;
-		FlxG.mouse.visible = false;
+			FlxG.mouse.visible = true;
 		chartEditorSave.flush();
 
 		setSongPlaying(false);

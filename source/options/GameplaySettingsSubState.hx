@@ -14,6 +14,13 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 			BOOL); //Variable type
 		addOption(option);
 
+		var option = new Option('Strum Judgement Mode',
+			'Psych is the normal engine mode. V-Slice is slightly stricter and has no ghost tapping. Kade is the strictest.',
+			'strumMode',
+			STRING,
+			['V-Slice', 'Psych', 'Kade']);
+		addOption(option);
+
 		var option:Option = new Option('Middlescroll',
 			'If checked, your notes get centered.',
 			'middleScroll',
@@ -33,7 +40,7 @@ class GameplaySettingsSubState extends BaseOptionsMenu
 		addOption(option);
 		
 		var option:Option = new Option('Auto Pause',
-			"If checked, the game automatically pauses if the screen isn't on focus.",
+			"If checked, the game pauses when the window loses focus. Otherwise it continues at 45 FPS.",
 			'autoPause',
 			BOOL);
 		addOption(option);

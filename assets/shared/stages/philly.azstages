@@ -1,0 +1,162 @@
+{
+	"stage": "philly",
+	"format": "azstages",
+	"data": {
+		"camera_boyfriend": [
+			0,
+			0
+		],
+		"_editorMeta": {
+			"boyfriend": "bf",
+			"gf": "gf",
+			"dad": "pico"
+		},
+		"boyfriend": [
+			833,
+			94
+		],
+		"girlfriend": [
+			338,
+			129
+		],
+		"stageUI": "normal",
+		"defaultZoom": 1.1,
+		"objects": [
+			{
+				"x": -100,
+				"y": 0,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/philly/sky",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "phillySky",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.1,
+					0.1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -10,
+				"y": 0,
+				"scale": [
+					0.85,
+					0.85
+				],
+				"image": "stages/philly/city",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "phillyCity",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -11,
+				"y": 1,
+				"scale": [
+					0.85,
+					0.85
+				],
+				"image": "stages/philly/window",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "phillyWindow",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -40,
+				"y": 50,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/philly/behindTrain",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "phillyBehindTrain",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -40,
+				"y": 50,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/philly/street",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "phillyStreet",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"type": "gf"
+			},
+			{
+				"type": "dad"
+			},
+			{
+				"type": "boyfriend"
+			}
+		],
+		"camera_girlfriend": [
+			0,
+			0
+		],
+		"opponent": [
+			117,
+			381
+		],
+		"directory": "",
+		"camera_speed": 1,
+		"hide_girlfriend": false,
+		"camera_opponent": [
+			0,
+			0
+		]
+	},
+	"version": 1
+}

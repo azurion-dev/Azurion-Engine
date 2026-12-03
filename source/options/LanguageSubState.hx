@@ -136,6 +136,7 @@ class LanguageSubState extends MusicBeatSubstate
 		for (num => lang in grpLanguages)
 		{
 			lang.targetY = num - curSelected;
+			lang.snapToPosition();
 			lang.alpha = 0.6;
 			if(num == curSelected) lang.alpha = 1;
 		}

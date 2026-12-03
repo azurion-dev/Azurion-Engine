@@ -24,14 +24,14 @@ class OutdatedSubState extends MusicBeatSubstate
 		add(bg);
 
 		warnText = new FlxText(0, 0, FlxG.width,
-			'Sup bro, looks like you\'re running an outdated version of\nPsych Engine (${MainMenuState.psychEngineVersion})\n
+			'Ei, parece que voce esta usando uma versao desatualizada da\nAzurion Engine (${MainMenuState.psychEngineVersion})\n
 			-----------------------------------------------\n
-			Press ENTER to update to the latest version ${updateVersion}\n
-			Press ESCAPE to proceed anyway.\n
-			You can disable this warning by unchecking the
-			"Check for Updates" setting in the Options Menu\n
+			Aperte ENTER para atualizar para a versao mais recente ${updateVersion}\n
+			Aperte ESCAPE para continuar assim mesmo.\n
+			Voce pode desativar este aviso desmarcando a opcao
+			"Check for Updates" no Menu de Opcoes\n
 			-----------------------------------------------\n
-			Thank you for using the Engine!',
+			Obrigado por usar a Engine!',
 			32);
 		warnText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER);
 		warnText.scrollFactor.set();
@@ -48,7 +48,7 @@ class OutdatedSubState extends MusicBeatSubstate
 		if(!leftState) {
 			if (controls.ACCEPT) {
 				leftState = true;
-				CoolUtil.browserLoad("https://github.com/ShadowMario/FNF-PsychEngine/releases");
+				CoolUtil.browserLoad("https://github.com/azurion-dev/Azurion-Engine/releases");
 			}
 			else if(controls.BACK) {
 				leftState = true;

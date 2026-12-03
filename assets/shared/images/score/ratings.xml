@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TextureAtlas imagePath="ratings.png">
+<SubTexture name="ratings combo0000" x="0" y="142" width="316" height="117" frameX="-12" frameY="-16" frameWidth="343" frameHeight="138" />
+<SubTexture name="ratings good0000" x="181" y="370" width="260" height="108" frameX="-25" frameY="-8" frameWidth="317" frameHeight="126" />
+<SubTexture name="ratings 00000" x="316" y="142" width="91" height="111" frameX="-1" frameY="-2" frameWidth="94" frameHeight="119" />
+<SubTexture name="ratings 10000" x="407" y="142" width="91" height="111" frameX="-3" frameY="-1" frameWidth="98" frameHeight="120" />
+<SubTexture name="ratings 20000" x="0" y="259" width="91" height="111" frameX="-7" frameY="-8" frameWidth="105" frameHeight="129" />
+<SubTexture name="ratings 30000" x="91" y="259" width="91" height="111" frameX="-5" frameY="-8" frameWidth="102" frameHeight="134" />
+<SubTexture name="ratings 40000" x="182" y="259" width="91" height="111" frameX="-3" frameY="-11" frameWidth="98" frameHeight="130" />
+<SubTexture name="ratings 50000" x="273" y="259" width="91" height="111" frameX="-13" frameY="-14" frameWidth="111" frameHeight="135" />
+<SubTexture name="ratings 60000" x="364" y="259" width="91" height="111" frameX="-12" frameY="-10" frameWidth="108" frameHeight="134" />
+<SubTexture name="ratings 70000" x="455" y="259" width="91" height="111" frameX="0" frameY="0" frameWidth="91" frameHeight="111" />
+<SubTexture name="ratings 80000" x="0" y="370" width="90" height="111" frameX="0" frameY="0" frameWidth="90" frameHeight="115" />
+<SubTexture name="ratings 90000" x="90" y="370" width="91" height="111" frameX="0" frameY="-1" frameWidth="91" frameHeight="124" />
+<SubTexture name="ratings shit0000" x="0" y="0" width="240" height="142" frameX="-13" frameY="-10" frameWidth="285" frameHeight="163" />
+<SubTexture name="ratings wow0000" x="240" y="0" width="346" height="139" frameX="-11" frameY="-7" frameWidth="403" frameHeight="152" />
+</TextureAtlas>

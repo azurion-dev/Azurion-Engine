@@ -1,5 +1,6 @@
 package options;
 
+import flixel.FlxCamera;
 import flixel.input.keyboard.FlxKey;
 import flixel.input.gamepad.FlxGamepad;
 import flixel.input.gamepad.FlxGamepadInputID;
@@ -27,6 +28,22 @@ class BaseOptionsMenu extends MusicBeatSubstate
 	public var rpcTitle:String;
 
 	public var bg:FlxSprite;
+
+	// Layout of the option list (rows scroll inside the left panel, anything outside the window is hidden)
+	var listCam:FlxCamera; // kept for compatibility, not used anymore
+	var menuReady:Bool = false;
+	static inline final ROW_H:Int = 70;
+	static inline final VISIBLE_ROWS:Int = 7;
+	static inline final LIST_TOP:Int = 120;
+	static inline final ITEM_SCALE:Float = 0.6;
+	static inline final TRACK_Y:Int = 128;
+	static inline final TRACK_H:Int = 500;
+
+	var rowHighlight:FlxSprite;
+	var scrollTrack:FlxSprite;
+	var scrollThumb:FlxSprite;
+	var thumbTargetY:Float = 128;
+	var scrollTop:Int = 0;
 	public function new()
 	{
 		super();
@@ -44,6 +61,50 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		add(bg);
 
+		bg.color = 0xFF473B5C;
+		var shade:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF0B0812);
+		shade.alpha = 0.4;
+		add(shade);
+
+		var optionsPanel:FlxSprite = new FlxSprite(48, 112).makeGraphic(720, 540, 0xFF17121F);
+		optionsPanel.alpha = 0.8;
+		optionsPanel.scrollFactor.set();
+		add(optionsPanel);
+		var optionsAccent:FlxSprite = new FlxSprite(40, 112).makeGraphic(6, 540, FlxColor.WHITE);
+		add(optionsAccent);
+
+		var infoPanel:FlxSprite = new FlxSprite(780, 112).makeGraphic(460, 540, 0xFF17121F);
+		infoPanel.alpha = 0.8;
+		add(infoPanel);
+		var infoAccent:FlxSprite = new FlxSprite(780, 112).makeGraphic(460, 6, FlxColor.WHITE);
+		add(infoAccent);
+
+		// soft highlight behind the selected row (same language as the main options menu)
+		rowHighlight = new FlxSprite(60, LIST_TOP + 20).makeGraphic(684, 56, FlxColor.WHITE);
+		rowHighlight.alpha = 0.13;
+		add(rowHighlight);
+
+		var descLabel:FlxText = new FlxText(800, 126, 420, 'DESCRIPTION', 16);
+		descLabel.setFormat(Paths.font('vcr.ttf'), 16, 0xFFD6C9E8, LEFT);
+		descLabel.scrollFactor.set();
+		add(descLabel);
+
+		var descDivider:FlxSprite = new FlxSprite(800, 150).makeGraphic(420, 2, FlxColor.WHITE);
+		descDivider.alpha = 0.15;
+		add(descDivider);
+
+		// footer
+		var bottomBG:FlxSprite = new FlxSprite(0, FlxG.height - 42).makeGraphic(FlxG.width, 42, 0xFF17121F);
+		bottomBG.alpha = 0.88;
+		bottomBG.scrollFactor.set();
+		add(bottomBG);
+		var bottomText:FlxText = new FlxText(20, FlxG.height - 30, FlxG.width - 40, 'UP / DOWN to choose / LEFT / RIGHT or ENTER to change / RESET to default / BACK to return', 16);
+		bottomText.setFormat(Paths.font('vcr.ttf'), 16, 0xFFE7DDF0, CENTER);
+		bottomText.scrollFactor.set();
+		add(bottomText);
+
+		
+
 		// avoids lagspikes while scrolling through menus!
 		grpOptions = new FlxTypedGroup<Alphabet>();
 		add(grpOptions);
@@ -58,21 +119,24 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		descBox.alpha = 0.6;
 		add(descBox);
 
-		var titleText:Alphabet = new Alphabet(75, 45, title, true);
-		titleText.setScale(0.6);
-		titleText.alpha = 0.4;
+		var titleText:Alphabet = new Alphabet(78, 56, title.toUpperCase(), true);
+		titleText.setScale(0.52);
+		titleText.alpha = 1;
 		add(titleText);
 
-		descText = new FlxText(50, 600, 1180, "", 32);
-		descText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		descText = new FlxText(800, 170, 420, "", 22);
+		descText.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		descText.scrollFactor.set();
 		descText.borderSize = 2.4;
 		add(descText);
 
 		for (i in 0...optionsArray.length)
 		{
-			var optionText:Alphabet = new Alphabet(220, 260, optionsArray[i].name, false);
+			var optionText:Alphabet = new Alphabet(175, LIST_TOP, optionsArray[i].name, false);
+			optionText.setScale(ITEM_SCALE);
 			optionText.isMenuItem = true;
+			optionText.changeX = false;
+			optionText.distancePerItem.y = ROW_H / 1.3; // Alphabet multiplies this by 1.3 internally
 			/*optionText.forceX = 300;
 			optionText.yMult = 90;*/
 			optionText.targetY = i;
@@ -80,17 +144,17 @@ class BaseOptionsMenu extends MusicBeatSubstate
 
 			if(optionsArray[i].type == BOOL)
 			{
-				var checkbox:CheckboxThingie = new CheckboxThingie(optionText.x - 105, optionText.y, Std.string(optionsArray[i].getValue()) == 'true');
+				var checkbox:CheckboxThingie = new CheckboxThingie(optionText.x - 80, optionText.y, Std.string(optionsArray[i].getValue()) == 'true', 0.9 * ITEM_SCALE);
 				checkbox.sprTracker = optionText;
 				checkbox.ID = i;
 				checkboxGroup.add(checkbox);
 			}
 			else
 			{
-				optionText.x -= 80;
-				optionText.startPosition.x -= 80;
+				optionText.x -= 78;
+				optionText.startPosition.x -= 78;
 				//optionText.xAdd -= 80;
-				var valueText:AttachedText = new AttachedText('' + optionsArray[i].getValue(), optionText.width + 60);
+				var valueText:AttachedText = new AttachedText('' + optionsArray[i].getValue(), optionText.width + 36, 0, false, ITEM_SCALE);
 				valueText.sprTracker = optionText;
 				valueText.copyAlpha = true;
 				valueText.ID = i;
@@ -101,8 +165,28 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			updateTextFrom(optionsArray[i]);
 		}
 
+		// Everything in the list is drawn through this camera, so rows get cut at the panel edges
+		
+		
+		
+		
+		
+		
+		
+
 		changeSelection();
 		reloadCheckboxes();
+		menuReady = true;
+	}
+
+	override function destroy()
+	{
+		if(listCam != null)
+		{
+			FlxG.cameras.remove(listCam, true);
+			listCam = null;
+		}
+		super.destroy();
 	}
 
 	public function addOption(option:Option) {
@@ -123,6 +207,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
+		updateListLayout(elapsed);
 
 		if(bindingKey)
 		{
@@ -408,12 +493,13 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		}
 
 		var bind:AttachedText = cast option.child;
-		var attach:AttachedText = new AttachedText(text, bind.offsetX);
+		var attach:AttachedText = new AttachedText(text, bind.offsetX, 0, false, ITEM_SCALE);
 		attach.sprTracker = bind.sprTracker;
 		attach.copyAlpha = true;
+		attach.cameras = bind.cameras;
 		attach.ID = bind.ID;
 		playstationCheck(attach);
-		attach.scaleX = Math.min(1, MAX_KEYBIND_WIDTH / attach.width);
+		attach.scaleX = ITEM_SCALE * Math.min(1, MAX_KEYBIND_WIDTH / attach.width);
 		attach.x = bind.x;
 		attach.y = bind.y;
 
@@ -472,19 +558,59 @@ class BaseOptionsMenu extends MusicBeatSubstate
 		option.text = text.replace('%v', val).replace('%d', def);
 	}
 	
+	// hides rows that left the visible window, moves the highlight and the scrollbar
+	function updateListLayout(elapsed:Float)
+	{
+		if(grpOptions == null || optionsArray == null || rowHighlight == null) return;
+
+		var minY:Float = LIST_TOP - 10;
+		var maxY:Float = LIST_TOP + (VISIBLE_ROWS - 1) * ROW_H + 10;
+		for (item in grpOptions.members)
+			if(item != null) item.visible = (item.y >= minY && item.y <= maxY);
+
+		for (box in checkboxGroup)
+		{
+			var row:Alphabet = grpOptions.members[box.ID];
+			if(row != null) box.visible = row.visible;
+		}
+
+		if(curSelected >= 0 && curSelected < grpOptions.members.length)
+			rowHighlight.y = grpOptions.members[curSelected].y + 20;
+
+		if(scrollThumb != null)
+			scrollThumb.y = FlxMath.lerp(thumbTargetY, scrollThumb.y, Math.exp(-elapsed * 12));
+	}
+
 	function changeSelection(change:Int = 0)
 	{
 		curSelected = FlxMath.wrap(curSelected + change, 0, optionsArray.length - 1);
 
+		// keep the selection near the middle of the window, only scroll when needed
+		var total:Int = optionsArray.length;
+		scrollTop = Std.int(FlxMath.bound(curSelected - Std.int(VISIBLE_ROWS / 2), 0, Math.max(0, total - VISIBLE_ROWS)));
+
+		if(scrollThumb == null && total > VISIBLE_ROWS)
+		{
+			scrollTrack = new FlxSprite(754, TRACK_Y).makeGraphic(4, TRACK_H, FlxColor.WHITE);
+			scrollTrack.alpha = 0.12;
+			add(scrollTrack);
+			scrollThumb = new FlxSprite(754, TRACK_Y).makeGraphic(4, Std.int(Math.max(24, TRACK_H * VISIBLE_ROWS / total)), FlxColor.WHITE);
+			scrollThumb.alpha = 0.7;
+			add(scrollThumb);
+		}
+		if(scrollThumb != null)
+			thumbTargetY = TRACK_Y + (TRACK_H - scrollThumb.height) * (scrollTop / Math.max(1, total - VISIBLE_ROWS));
+
 		descText.text = optionsArray[curSelected].description;
-		descText.screenCenter(Y);
-		descText.y += 270;
+		descText.x = 800; descText.y = 170;
+		
 
 		for (num => item in grpOptions.members)
 		{
-			item.targetY = num - curSelected;
+			item.targetY = num - scrollTop;
+			if(!menuReady) item.snapToPosition(); // only snap on first build, afterwards it scrolls smoothly
 			item.alpha = 0.6;
-			if (item.targetY == 0) item.alpha = 1;
+			if (num == curSelected) item.alpha = 1;
 		}
 		for (text in grpTexts)
 		{

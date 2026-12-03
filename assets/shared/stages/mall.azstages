@@ -1,0 +1,256 @@
+{
+	"stage": "mall",
+	"format": "azstages",
+	"data": {
+		"camera_boyfriend": [
+			0,
+			-100
+		],
+		"preload": {
+			"images/christmas/bgWalls": 3,
+			"images/christmas/bottomBop": 3,
+			"images/christmas/christmasTree": 3,
+			"images/christmas/fgSnow": 3,
+			"images/christmas/santa": 3,
+			"images/christmas/upperBop": 2,
+			"images/christmas/bgEscalator": 2
+		},
+		"_editorMeta": {
+			"boyfriend": "bf-christmas",
+			"dad": "parents-christmas",
+			"gf": "gf-christmas"
+		},
+		"boyfriend": [
+			970,
+			100
+		],
+		"stageUI": "",
+		"girlfriend": [
+			400,
+			130
+		],
+		"objects": [
+			{
+				"x": -1000,
+				"y": -500,
+				"scale": [
+					0.8,
+					0.8
+				],
+				"image": "stages/mall/bgWalls",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "mallWalls",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.2,
+					0.2
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -427,
+				"y": -156,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/upperBop",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "upper",
+				"firstAnimation": "Bob",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.4,
+					0.4
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "Bob",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": -1100,
+				"y": -600,
+				"scale": [
+					0.9,
+					0.9
+				],
+				"image": "stages/mall/bgEscalator",
+				"flipX": false,
+				"filters": 2,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "mallEscalator",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.3,
+					0.3
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": 370,
+				"y": -250,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/christmasTree",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "mallTree",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.4,
+					0.4
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -600,
+				"y": 700,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/fgSnow",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "mallSnow",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"type": "sprite"
+			},
+			{
+				"x": -1,
+				"y": 81,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/bottomBop",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "shitsguy",
+				"firstAnimation": "Idle",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					0.4,
+					0.4
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "HEY!!",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					},
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "Idle",
+						"fps": 24,
+						"name": "Bottom Level Boppers Idle",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"x": -752,
+				"y": 165,
+				"scale": [
+					1,
+					1
+				],
+				"image": "stages/mall/santa",
+				"flipX": false,
+				"filters": 3,
+				"color": "FFFFFF",
+				"angle": 0,
+				"name": "santa",
+				"firstAnimation": "idle in fear",
+				"antialiasing": true,
+				"flipY": false,
+				"scroll": [
+					1,
+					1
+				],
+				"alpha": 1,
+				"animations": [
+					{
+						"loop": true,
+						"offsets": null,
+						"anim": "idle in fear",
+						"fps": 24,
+						"name": "",
+						"indices": []
+					}
+				],
+				"type": "animatedSprite"
+			},
+			{
+				"type": "gf"
+			},
+			{
+				"type": "dad"
+			},
+			{
+				"type": "boyfriend"
+			}
+		],
+		"camera_girlfriend": [
+			0,
+			0
+		],
+		"defaultZoom": 0.75,
+		"opponent": [
+			228,
+			100
+		],
+		"directory": "week5",
+		"camera_speed": 1,
+		"hide_girlfriend": false,
+		"camera_opponent": [
+			0,
+			0
+		]
+	},
+	"version": 1
+}

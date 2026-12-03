@@ -165,7 +165,6 @@ class PlayState extends MusicBeatState
 	public var strumLineNotes:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var opponentStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
 	public var playerStrums:FlxTypedGroup<StrumNote> = new FlxTypedGroup<StrumNote>();
-	public var grpNoteSplashes:FlxTypedGroup<NoteSplash> = new FlxTypedGroup<NoteSplash>();
 
 	public var camZooming:Bool = false;
 	public var camZoomingMult:Float = 1;
@@ -200,7 +199,7 @@ class PlayState extends MusicBeatState
 	public var pressMissDamage:Float = 0.05;
 
 	public var botplaySine:Float = 0;
-	public var botplayTxt:FlxText;
+	public var botplayTxt:Alphabet;
 
 	public var iconP1:HealthIcon;
 	public var iconP2:HealthIcon;
@@ -212,8 +211,8 @@ class PlayState extends MusicBeatState
 	public var songScore:Int = 0;
 	public var songHits:Int = 0;
 	public var songMisses:Int = 0;
-	public var scoreTxt:FlxText;
-	var timeTxt:FlxText;
+	public var scoreTxt:Alphabet;
+	var timeTxt:Alphabet;
 	var scoreTxtTween:FlxTween;
 
 	public static var campaignScore:Int = 0;
@@ -479,16 +478,19 @@ class PlayState extends MusicBeatState
 
 		Conductor.songPosition = -Conductor.crochet * 5 + Conductor.offset;
 		var showTime:Bool = (ClientPrefs.data.timeBarType != 'Disabled');
-		timeTxt = new FlxText(STRUM_X + (FlxG.width / 2) - 248, 19, 400, "", 32);
-		timeTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		timeTxt = new Alphabet(0, 19, "0:00", true);
+		timeTxt.alignment = LEFT;
+		timeTxt.setScale(0.35);
 		timeTxt.scrollFactor.set();
 		timeTxt.alpha = 0;
-		timeTxt.borderSize = 2;
 		timeTxt.visible = updateTime = showTime;
 		if(ClientPrefs.data.downScroll) timeTxt.y = FlxG.height - 44;
 		if(ClientPrefs.data.timeBarType == 'Song Name') timeTxt.text = SONG.song;
+		refreshTimeTextStyle();
 
 		timeBar = new Bar(0, timeTxt.y + (timeTxt.height / 4), 'timeBar', function() return songPercent, 0, 1);
+		// Keep the progress fill gray while the clock text remains white.
+		timeBar.setColors(FlxColor.GRAY, FlxColor.BLACK);
 		timeBar.scrollFactor.set();
 		timeBar.screenCenter(X);
 		timeBar.alpha = 0;
@@ -499,14 +501,10 @@ class PlayState extends MusicBeatState
 		noteGroup.add(strumLineNotes);
 
 		if(ClientPrefs.data.timeBarType == 'Song Name')
-		{
-			timeTxt.size = 24;
 			timeTxt.y += 3;
-		}
 
 		generateSong();
 
-		noteGroup.add(grpNoteSplashes);
 
 		camFollow = new FlxObject();
 		camFollow.setPosition(camPos.x, camPos.y);
@@ -547,17 +545,19 @@ class PlayState extends MusicBeatState
 		iconP2.alpha = ClientPrefs.data.healthBarAlpha;
 		uiGroup.add(iconP2);
 
-		scoreTxt = new FlxText(0, healthBar.y + 40, FlxG.width, "", 20);
-		scoreTxt.setFormat(Paths.font("vcr.ttf"), 20, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		// Use the graphic alphabet atlas instead of the VCR TTF font.
+		scoreTxt = new Alphabet(FlxG.width / 2, healthBar.y + 40, "", true);
+		scoreTxt.alignment = CENTERED;
+		scoreTxt.setScale(0.3);
 		scoreTxt.scrollFactor.set();
-		scoreTxt.borderSize = 1.25;
 		scoreTxt.visible = !ClientPrefs.data.hideHud;
 		uiGroup.add(scoreTxt);
 
-		botplayTxt = new FlxText(400, healthBar.y - 90, FlxG.width - 800, Language.getPhrase("Botplay").toUpperCase(), 32);
-		botplayTxt.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		botplayTxt = new Alphabet(0, healthBar.y - 90, Language.getPhrase("Botplay").toUpperCase(), true);
+		botplayTxt.alignment = LEFT;
+		botplayTxt.setScale(0.35);
+		botplayTxt.x = (FlxG.width - botplayTxt.width) / 2;
 		botplayTxt.scrollFactor.set();
-		botplayTxt.borderSize = 1.25;
 		botplayTxt.visible = cpuControlled;
 		uiGroup.add(botplayTxt);
 		if(ClientPrefs.data.downScroll)
@@ -616,7 +616,7 @@ class PlayState extends MusicBeatState
 
 		//PRECACHING THINGS THAT GET USED FREQUENTLY TO AVOID LAGSPIKES
 		if(ClientPrefs.data.hitsoundVolume > 0) Paths.sound('hitsound');
-		if(!ClientPrefs.data.ghostTapping) for (i in 1...4) Paths.sound('missnote$i');
+		if(!ghostTapAllowed()) for (i in 1...4) Paths.sound('missnote$i');
 		Paths.image('alphabet');
 
 		if (PauseSubState.songName != null)
@@ -629,10 +629,6 @@ class PlayState extends MusicBeatState
 		stagesFunc(function(stage:BaseStage) stage.createPost());
 		callOnScripts('onCreatePost');
 		
-		var splash:NoteSplash = new NoteSplash();
-		grpNoteSplashes.add(splash);
-		splash.alpha = 0.000001; //cant make it invisible or it won't allow precaching
-
 		super.create();
 		Paths.clearUnusedMemory();
 
@@ -640,6 +636,7 @@ class PlayState extends MusicBeatState
 		cachePopUpScore();
 
 		if(eventNotes.length < 1) checkEventNote();
+		FlxG.mouse.visible = false;
 	}
 
 	function set_songSpeed(value:Float):Float
@@ -899,7 +896,7 @@ class PlayState extends MusicBeatState
 	public function startDialogue(dialogueFile:DialogueFile, ?song:String = null):Void
 	{
 		// TO DO: Make this more flexible, maybe?
-		if(psychDialogue != null) return;
+		if(psychDialogue != null || dialogueFile == null || dialogueFile.dialogue == null) return;
 
 		if(dialogueFile.dialogue.length > 0) {
 			inCutscene = true;
@@ -1145,17 +1142,40 @@ class PlayState extends MusicBeatState
 
 	public dynamic function updateScoreText()
 	{
-		var str:String = Language.getPhrase('rating_$ratingName', ratingName);
+		var accuracyText:String = '0%';
 		if(totalPlayed != 0)
 		{
 			var percent:Float = CoolUtil.floorDecimal(ratingPercent * 100, 2);
-			str += ' (${percent}%) - ' + Language.getPhrase(ratingFC);
+			accuracyText = '${percent}%';
 		}
+		if(ratingFC != null && ratingFC.length > 0)
+			accuracyText += ' - ' + Language.getPhrase(ratingFC);
 
 		var tempScore:String;
-		if(!instakillOnMiss) tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Rating: {3}', [songScore, songMisses, str]);
-		else tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Rating: {2}', [songScore, str]);
+		if(!instakillOnMiss) tempScore = Language.getPhrase('score_text', 'Score: {1} | Misses: {2} | Accuracy: {3}', [songScore, songMisses, accuracyText]);
+		else tempScore = Language.getPhrase('score_text_instakill', 'Score: {1} | Accuracy: {2}', [songScore, accuracyText]);
 		scoreTxt.text = tempScore;
+		// Keep the bitmap font readable without letting long stats leave the screen.
+		scoreTxt.alignment = LEFT;
+		scoreTxt.setScale(0.3);
+		if(scoreTxt.width > FlxG.width - 40)
+			scoreTxt.setScale(0.3 * ((FlxG.width - 40) / scoreTxt.width));
+		scoreTxt.x = (FlxG.width - scoreTxt.width) / 2;
+	}
+
+	function refreshTimeTextStyle():Void
+	{
+		timeTxt.alignment = LEFT;
+		timeTxt.setScale(0.35);
+		if(timeTxt.width > FlxG.width - 40)
+			timeTxt.setScale(0.35 * ((FlxG.width - 40) / timeTxt.width));
+		timeTxt.x = (FlxG.width - timeTxt.width) / 2;
+		for(letter in timeTxt.letters)
+		{
+			// Apply white to each atlas character; coloring only the group
+			// does not change the pixels of Alphabet letters.
+			letter.color = FlxColor.WHITE;
+		}
 	}
 
 	public dynamic function fullComboFunction()
@@ -1185,9 +1205,10 @@ class PlayState extends MusicBeatState
 		if(scoreTxtTween != null)
 			scoreTxtTween.cancel();
 
-		scoreTxt.scale.x = 1.075;
-		scoreTxt.scale.y = 1.075;
-		scoreTxtTween = FlxTween.tween(scoreTxt.scale, {x: 1, y: 1}, 0.2, {
+		var normalScale:Float = scoreTxt.scale.x;
+		scoreTxt.scale.x = normalScale * 1.075;
+		scoreTxt.scale.y = normalScale * 1.075;
+		scoreTxtTween = FlxTween.tween(scoreTxt.scale, {x: normalScale, y: normalScale}, 0.2, {
 			onComplete: function(twn:FlxTween) {
 				scoreTxtTween = null;
 			}
@@ -1234,6 +1255,15 @@ class PlayState extends MusicBeatState
 	function startSong():Void
 	{
 		startingSong = false;
+
+		// Ported mods often have a missing/misnamed Inst file; the load error is swallowed in
+		// generateSong, which later caused a Null Object Reference right here. Show a clear error.
+		@:privateAccess
+		if(inst == null || inst._sound == null)
+		{
+			states.ErrorState.showScriptError('Could not load the instrumental of "' + SONG.song + '".\nCheck that Inst.ogg exists in:\nmods/<your mod>/songs/' + songName + '/');
+			return;
+		}
 
 		@:privateAccess
 		FlxG.sound.playMusic(inst._sound, 1, false);
@@ -1316,7 +1346,10 @@ class PlayState extends MusicBeatState
 		{
 			inst.loadEmbedded(Paths.inst(songData.song));
 		}
-		catch (e:Dynamic) {}
+		catch (e:Dynamic)
+		{
+			trace('Failed to load Inst for "${songData.song}": $e');
+		}
 		FlxG.sound.list.add(inst);
 
 		notes = new FlxTypedGroup<Note>();
@@ -1688,6 +1721,9 @@ class PlayState extends MusicBeatState
 		callOnScripts('onUpdate', [elapsed]);
 
 		super.update(elapsed);
+		// Gameplay starts with the native cursor hidden. A script may set it
+		// visible again in onUpdatePost when it needs mouse interaction.
+		if(!paused) FlxG.mouse.visible = false;
 
 		setOnScripts('curDecStep', curDecStep);
 		setOnScripts('curDecBeat', curDecBeat);
@@ -1750,7 +1786,10 @@ class PlayState extends MusicBeatState
 			if(secondsTotal < 0) secondsTotal = 0;
 
 			if(ClientPrefs.data.timeBarType != 'Song Name')
+			{
 				timeTxt.text = FlxStringUtil.formatTime(secondsTotal, false);
+				refreshTimeTextStyle();
+			}
 		}
 
 		if (camZooming)
@@ -1810,6 +1849,11 @@ class PlayState extends MusicBeatState
 						{
 							var daNote:Note = notes.members[i];
 							if(daNote == null) continue;
+							if(daNote.ghostFeedback)
+							{
+								i++;
+								continue;
+							}
 
 							var strumGroup:FlxTypedGroup<StrumNote> = playerStrums;
 							if(!daNote.mustPress) strumGroup = opponentStrums;
@@ -1908,7 +1952,7 @@ class PlayState extends MusicBeatState
 		return health;
 	}
 
-	function openPauseMenu()
+	public function openPauseMenu()
 	{
 		FlxG.camera.followLerp = 0;
 		persistentUpdate = false;
@@ -2522,7 +2566,7 @@ class PlayState extends MusicBeatState
 	public var totalPlayed:Int = 0;
 	public var totalNotesHit:Float = 0.0;
 
-	public var showCombo:Bool = false;
+	public var showCombo:Bool = true;
 	public var showComboNum:Bool = true;
 	public var showRating:Bool = true;
 
@@ -2535,14 +2579,27 @@ class PlayState extends MusicBeatState
 
 	private function cachePopUpScore()
 	{
-		var uiFolder:String = "";
-		if (stageUI != "normal")
-			uiFolder = uiPrefix + "UI/";
+		Paths.getSparrowAtlas('score/ratings');
+	}
 
-		for (rating in ratingsData)
-			Paths.image(uiFolder + rating.image + uiPostfix);
-		for (i in 0...10)
-			Paths.image(uiFolder + 'num' + i + uiPostfix);
+	private function createRatingPopupSprite(prefix:String):FlxSprite
+	{
+		var sprite:FlxSprite = new FlxSprite();
+		sprite.frames = Paths.getSparrowAtlas('score/ratings');
+		sprite.animation.addByPrefix('popup', prefix, 24, false);
+		sprite.animation.play('popup', true);
+		return sprite;
+	}
+
+	private function ratingPopupFrame(ratingName:String):String
+	{
+		switch(ratingName.toLowerCase())
+		{
+			case 'sick': return 'ratings wow'; // The frame artwork says SICK!
+			case 'shit': return 'ratings shit';
+			case 'good' | 'bad': return 'ratings good';
+			default: return 'ratings good';
+		}
 	}
 
 	private function popUpScore(note:Note = null):Void
@@ -2562,7 +2619,7 @@ class PlayState extends MusicBeatState
 		}
 
 		var placement:Float = FlxG.width * 0.35;
-		var rating:FlxSprite = new FlxSprite();
+		var rating:FlxSprite;
 		var score:Int = 350;
 
 		//tryna do MS based judgment due to popular demand
@@ -2574,8 +2631,12 @@ class PlayState extends MusicBeatState
 		note.rating = daRating.name;
 		score = daRating.score;
 
-		if(daRating.noteSplash && !note.noteSplashData.disabled)
-			spawnNoteSplashOnNote(note);
+		// Bad/Shit are successful hits for accuracy and Misses, but break the
+		// combo. They do not trigger a miss/error animation or count as a miss.
+		if(!note.isSustainNote && (daRating.name.toLowerCase() == 'bad' || daRating.name.toLowerCase() == 'shit'))
+		{
+			combo = 0;
+		}
 
 		if(!cpuControlled) {
 			songScore += score;
@@ -2586,33 +2647,27 @@ class PlayState extends MusicBeatState
 				RecalculateRating(false);
 			}
 		}
+		if(!ClientPrefs.data.showRatings || ClientPrefs.data.hideHud) return;
 
-		var uiFolder:String = "";
 		var antialias:Bool = ClientPrefs.data.antialiasing;
-		if (stageUI != "normal")
-		{
-			uiFolder = uiPrefix + "UI/";
-			antialias = !isPixelStage;
-		}
-
-		rating.loadGraphic(Paths.image(uiFolder + daRating.image + uiPostfix));
+		rating = createRatingPopupSprite(ratingPopupFrame(daRating.name));
 		rating.screenCenter();
 		rating.x = placement - 40;
 		rating.y -= 60;
 		rating.acceleration.y = 550 * playbackRate * playbackRate;
 		rating.velocity.y -= FlxG.random.int(140, 175) * playbackRate;
 		rating.velocity.x -= FlxG.random.int(0, 10) * playbackRate;
-		rating.visible = (!ClientPrefs.data.hideHud && showRating);
+		rating.visible = showRating;
 		rating.x += ClientPrefs.data.comboOffset[0];
 		rating.y -= ClientPrefs.data.comboOffset[1];
 		rating.antialiasing = antialias;
 
-		var comboSpr:FlxSprite = new FlxSprite().loadGraphic(Paths.image(uiFolder + 'combo' + uiPostfix));
+		var comboSpr:FlxSprite = createRatingPopupSprite('ratings combo');
 		comboSpr.screenCenter();
 		comboSpr.x = placement;
 		comboSpr.acceleration.y = FlxG.random.int(200, 300) * playbackRate * playbackRate;
 		comboSpr.velocity.y -= FlxG.random.int(140, 160) * playbackRate;
-		comboSpr.visible = (!ClientPrefs.data.hideHud && showCombo);
+		comboSpr.visible = showCombo;
 		comboSpr.x += ClientPrefs.data.comboOffset[0];
 		comboSpr.y -= ClientPrefs.data.comboOffset[1];
 		comboSpr.antialiasing = antialias;
@@ -2642,7 +2697,7 @@ class PlayState extends MusicBeatState
 		var separatedScore:String = Std.string(combo).lpad('0', 3);
 		for (i in 0...separatedScore.length)
 		{
-			var numScore:FlxSprite = new FlxSprite().loadGraphic(Paths.image(uiFolder + 'num' + Std.parseInt(separatedScore.charAt(i)) + uiPostfix));
+			var numScore:FlxSprite = createRatingPopupSprite('ratings ' + Std.parseInt(separatedScore.charAt(i)));
 			numScore.screenCenter();
 			numScore.x = placement + (43 * daLoop) - 90 + ClientPrefs.data.comboOffset[2];
 			numScore.y += 80 - ClientPrefs.data.comboOffset[3];
@@ -2744,7 +2799,7 @@ class PlayState extends MusicBeatState
 		}
 		else
 		{
-			if (ClientPrefs.data.ghostTapping)
+			if (ghostTapAllowed())
 				callOnScripts('onGhostTap', [key]);
 			else
 				noteMissPress(key);
@@ -2881,9 +2936,16 @@ class PlayState extends MusicBeatState
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('noteMiss', [daNote]);
 	}
 
+	inline function ghostTapAllowed():Bool
+	{
+		// V-Slice intentionally has no anti-ghost protection. Psych and Kade
+		// keep the user's normal Ghost Tapping preference.
+		return ClientPrefs.data.ghostTapping && ClientPrefs.data.strumMode != 'V-Slice';
+	}
+
 	function noteMissPress(direction:Int = 1):Void //You pressed a key when there was no notes to press for this key
 	{
-		if(ClientPrefs.data.ghostTapping) return; //fuck it
+		if(ghostTapAllowed()) return;
 
 		noteMissCommon(direction);
 		FlxG.sound.play(Paths.soundRandom('missnote', 1, 3), FlxG.random.float(0.1, 0.2));
@@ -2944,6 +3006,10 @@ class PlayState extends MusicBeatState
 
 		var lastCombo:Int = combo;
 		combo = 0;
+
+		// Azurion extra: small camera shake when a decent combo breaks
+		if(ClientPrefs.data.comboBreakShake && lastCombo >= 10 && camGame != null)
+			camGame.shake(0.005, 0.15);
 
 		health -= subtract * healthLoss;
 		songScore -= 10;
@@ -3010,6 +3076,8 @@ class PlayState extends MusicBeatState
 		}
 
 		if(opponentVocals.length <= 0) vocals.volume = 1;
+		// Animate only the opponent receptor; this is separate from the
+		// opponent character animation above and from Note Splash effects.
 		strumPlayAnim(true, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
 		note.hitByOpponent = true;
 		
@@ -3078,12 +3146,8 @@ class PlayState extends MusicBeatState
 				}
 			}
 
-			if(!cpuControlled)
-			{
-				var spr = playerStrums.members[note.noteData];
-				if(spr != null) spr.playAnim('confirm', true);
-			}
-			else strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
+			// The player's receptor also confirms on manual hits and botplay.
+			strumPlayAnim(false, Std.int(Math.abs(note.noteData)), Conductor.stepCrochet * 1.25 / 1000 / playbackRate);
 			vocals.volume = 1;
 
 			if (!note.isSustainNote)
@@ -3091,6 +3155,7 @@ class PlayState extends MusicBeatState
 				combo++;
 				if(combo > 9999) combo = 9999;
 				popUpScore(note);
+				checkComboMilestone();
 			}
 			var gainHealth:Bool = true; // prevent health gain, *if* sustains are treated as a singular note
 			if (guitarHeroSustains && note.isSustainNote) gainHealth = false;
@@ -3113,13 +3178,52 @@ class PlayState extends MusicBeatState
 			}
 
 			noteMiss(note);
-			if(!note.noteSplashData.disabled && !note.isSustainNote) spawnNoteSplashOnNote(note);
 		}
 
 		stagesFunc(function(stage:BaseStage) stage.goodNoteHit(note));
 		var result:Dynamic = callOnLuas('goodNoteHit', [notes.members.indexOf(note), leData, leType, isSus]);
 		if(result != LuaUtils.Function_Stop && result != LuaUtils.Function_StopHScript && result != LuaUtils.Function_StopAll) callOnHScript('goodNoteHit', [note]);
-		if(!note.isSustainNote) invalidateNote(note);
+		if(!note.isSustainNote && !note.ghostFeedback) invalidateNote(note);
+	}
+
+	// Azurion extra: every 50 combo shows a popup, flashes the HUD and punches the camera
+	function checkComboMilestone():Void
+	{
+		var isMilestone:Bool = combo == 50 || (combo >= 100 && combo <= 1000 && combo % 100 == 0) || combo == 1500 || combo == 2000;
+		if(!ClientPrefs.data.comboMilestones || ClientPrefs.data.hideHud || !isMilestone) return;
+
+		// The 50-hit trigger announces 100, then the displayed milestones advance
+		// through 100, 200, ...; Alphabet keeps the popup consistent with the HUD.
+		var milestoneValue:Int = combo == 50 ? 100 : (combo < 1000 ? combo + 100 : (combo == 1000 ? 1500 : 2000));
+		var milestoneText:String = Std.string(milestoneValue);
+		var txt:Alphabet = new Alphabet(0, 0, milestoneText, true);
+		txt.cameras = [camHUD];
+		txt.screenCenter(X);
+		txt.screenCenter(Y);
+		txt.y -= 170;
+		txt.scale.set(0.4, 0.4);
+		txt.alpha = 0;
+		comboGroup.add(txt);
+
+		FlxTween.tween(txt, {alpha: 1}, 0.1 / playbackRate);
+		FlxTween.tween(txt.scale, {x: 1, y: 1}, 0.35 / playbackRate, {ease: FlxEase.backOut});
+		FlxTween.tween(txt, {y: txt.y - 40, alpha: 0}, 0.5 / playbackRate, {
+			startDelay: 0.6 / playbackRate,
+			ease: FlxEase.quadIn,
+			onComplete: function(_:FlxTween)
+			{
+				remove(txt, true);
+				txt.destroy();
+			}
+		});
+
+		if(ClientPrefs.data.flashing) camHUD.flash(0x33FFFFFF, 0.35);
+		if(camZooming && ClientPrefs.data.camZooms)
+		{
+			camGame.zoom += 0.03;
+			camHUD.zoom += 0.04;
+		}
+		FlxG.sound.play(Paths.sound('scrollMenu'), 0.5);
 	}
 
 	public function invalidateNote(note:Note):Void {
@@ -3129,18 +3233,62 @@ class PlayState extends MusicBeatState
 	}
 
 	public function spawnNoteSplashOnNote(note:Note) {
-		if(note != null) {
-			var strum:StrumNote = playerStrums.members[note.noteData];
-			if(strum != null)
-				spawnNoteSplash(strum.x, strum.y, note.noteData, note, strum);
+		// Note splashes are intentionally disabled in this engine fork.
+	}
+
+	private function turnNoteIntoGhost(note:Note):Void
+	{
+		if(note == null || note.isSustainNote) return;
+
+		var strum:StrumNote = playerStrums.members[note.noteData];
+		if(strum == null) return;
+
+		// Reuse the exact note that was judged. It is now visual-only, so it
+		// cannot be clicked, missed, judged, or affect botplay a second time.
+		note.ghostFeedback = true;
+		note.mustPress = false;
+		note.ignoreNote = true;
+		note.copyX = false;
+		note.copyY = false;
+		note.copyAlpha = false;
+		note.rgbShader.enabled = false;
+		note.color = FlxColor.WHITE;
+		note.alpha = 0.9;
+		note.x = strum.x;
+		note.y = -note.height;
+
+		var destination:Float = strum.y;
+		FlxTween.tween(note, {y: destination, alpha: 0}, 0.65 / playbackRate, {
+			ease: FlxEase.linear,
+			onComplete: function(_:FlxTween)
+			{
+				invalidateNote(note);
+			}
+		});
+	}
+
+	/*
+	 * Kept as a compatibility hook for scripts that used the old helper.
+	 * Bad/Shit no longer call it from gameplay.
+	 */
+	function playBadRatingAnimation(note:Note):Void
+	{
+		if(note == null || note.noMissAnimation) return;
+
+		var char:Character = (note.gfNote ? gf : boyfriend);
+		if(char == null || !char.hasMissAnimations) return;
+
+		var direction:Int = Std.int(Math.abs(Math.min(singAnimations.length - 1, note.noteData)));
+		var anim:String = singAnimations[direction] + 'miss' + note.animSuffix;
+		if(char.hasAnimation(anim))
+		{
+			char.playAnim(anim, true);
+			if(char != gf) char.specialAnim = true;
 		}
 	}
 
 	public function spawnNoteSplash(x:Float = 0, y:Float = 0, ?data:Int = 0, ?note:Note, ?strum:StrumNote) {
-		var splash:NoteSplash = grpNoteSplashes.recycle(NoteSplash);
-		splash.babyArrow = strum;
-		splash.spawnSplashNote(x, y, data, note);
-		grpNoteSplashes.add(splash);
+		// Kept as a no-op compatibility API for scripts and note types.
 	}
 
 	override function destroy() {
@@ -3191,7 +3339,6 @@ class PlayState extends MusicBeatState
 		Note.globalRgbShaders = [];
 		backend.NoteTypesConfig.clearNoteTypesData();
 
-		NoteSplash.configs.clear();
 		instance = null;
 		super.destroy();
 	}

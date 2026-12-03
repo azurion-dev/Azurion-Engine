@@ -193,9 +193,6 @@ class Paths
 	inline static public function shaderVertex(key:String, ?folder:String)
 		return getPath('shaders/$key.vert', TEXT, folder, true);
 
-	inline static public function lua(key:String, ?folder:String)
-		return getPath('$key.lua', TEXT, folder, true);
-
 	static public function video(key:String)
 	{
 		#if MODS_ALLOWED
@@ -308,11 +305,7 @@ class Paths
 			var modKey:String = key;
 			if(parentFolder == 'songs') modKey = 'songs/$key';
 
-			for(mod in Mods.getGlobalMods())
-				if (FileSystem.exists(mods('$mod/$modKey')))
-					return true;
-
-			if (FileSystem.exists(mods(Mods.currentModDirectory + '/' + modKey)) || FileSystem.exists(mods(modKey)))
+			if (FileSystem.exists(modFolders(modKey)))
 				return true;
 		}
 		#end
@@ -475,18 +468,39 @@ class Paths
 	{
 		if(Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0)
 		{
-			var fileToCheck:String = mods(Mods.currentModDirectory + '/' + key);
-			if(FileSystem.exists(fileToCheck))
-				return fileToCheck;
+			for(modKey in getModKeyVariants(key))
+			{
+				var fileToCheck:String = mods(Mods.currentModDirectory + '/' + modKey);
+				if(FileSystem.exists(fileToCheck)) return fileToCheck;
+			}
 		}
 
 		for(mod in Mods.getGlobalMods())
 		{
-			var fileToCheck:String = mods(mod + '/' + key);
-			if(FileSystem.exists(fileToCheck))
-				return fileToCheck;
+			for(modKey in getModKeyVariants(key))
+			{
+				var fileToCheck:String = mods(mod + '/' + modKey);
+				if(FileSystem.exists(fileToCheck)) return fileToCheck;
+			}
 		}
 		return 'mods/' + key;
+	}
+
+	/**
+	 * Supports both the original Psych Engine mod layout and the organized
+	 * layout used by this fork.
+	 */
+	static function getModKeyVariants(key:String):Array<String>
+	{
+		var normalized:String = key.split('\\').join('/');
+		var variants:Array<String> = [normalized];
+
+		if(normalized.startsWith('characters/') || normalized.startsWith('custom_events/') || normalized.startsWith('custom_notetypes/'))
+			variants.push('data/' + normalized);
+		else if(normalized.startsWith('images/') || normalized.startsWith('music/') || normalized.startsWith('songs/') || normalized.startsWith('sounds/'))
+			variants.push('shared/' + normalized);
+
+		return variants;
 	}
 	#end
 

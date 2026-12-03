@@ -62,6 +62,8 @@ class Note extends FlxSprite
 	public var missed:Bool = false;
 
 	public var ignoreNote:Bool = false;
+	// Visual-only feedback note created by converting the original hit note.
+	public var ghostFeedback:Bool = false;
 	public var hitByOpponent:Bool = false;
 	public var noteWasHit:Bool = false;
 	public var prevNote:Note;

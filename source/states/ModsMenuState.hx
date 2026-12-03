@@ -329,7 +329,7 @@ class ModsMenuState extends MusicBeatState
 
 			persistentUpdate = false;
 			FlxG.autoPause = ClientPrefs.data.autoPause;
-			FlxG.mouse.visible = false;
+			FlxG.mouse.visible = true;
 			return;
 		}
 
@@ -341,7 +341,7 @@ class ModsMenuState extends MusicBeatState
 		
 		if(controls.controllerMode != _lastControllerMode)
 		{
-			if(controls.controllerMode) FlxG.mouse.visible = false;
+			if(controls.controllerMode) FlxG.mouse.visible = true;
 			_lastControllerMode = controls.controllerMode;
 		}
 
@@ -852,7 +852,8 @@ class ModItem extends FlxSpriteGroup
 		add(text);
 
 		var isPixel = false;
-		var file:String = Paths.mods('$folder/pack.png');
+		var file:String = Paths.mods('$folder/_modpack.png');
+		if (!FileSystem.exists(file)) file = Paths.mods('$folder/pack.png');
 		if (!FileSystem.exists(file))
 		{
 			file = Paths.mods('$folder/pack-pixel.png');

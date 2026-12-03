@@ -328,6 +328,7 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 		for (num => item in grpOptions.members)
 		{
 			item.targetY = num - curSelected;
+			item.snapToPosition();
 			item.alpha = 0.6;
 			if (item.targetY == 0)
 				item.alpha = 1;

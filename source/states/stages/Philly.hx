@@ -6,92 +6,96 @@ import objects.Character;
 class Philly extends BaseStage
 {
 	var phillyLightsColors:Array<FlxColor>;
-	var phillyWindow:BGSprite;
-	var phillyStreet:BGSprite;
+	// FlxSprite (not BGSprite): sprites that come from the stage file (json / xml / azstages) are NOT BGSprites,
+	// casting them to BGSprite gives null, which was the cause of the "Null Object Reference" crashes.
+	var phillyWindow:FlxSprite;
+	var phillyStreet:FlxSprite;
 	var phillyTrain:PhillyTrain;
 	var curLight:Int = -1;
 
-	//For Philly Glow events
-	var blammedLightsBlack:FlxSprite;
-	var phillyGlowGradient:PhillyGlowGradient;
-	var phillyGlowParticles:FlxTypedGroup<PhillyGlowParticle>;
-	var phillyWindowEvent:BGSprite;
-	var curLightEvent:Int = -1;
-
 	override function create()
 	{
-		if(!ClientPrefs.data.lowQuality) {
-			var bg:BGSprite = new BGSprite('philly/sky', -100, 0, 0.1, 0.1);
-			add(bg);
-		}
-
-		var city:BGSprite = new BGSprite('philly/city', -10, 0, 0.3, 0.3);
-		city.setGraphicSize(Std.int(city.width * 0.85));
-		city.updateHitbox();
-		add(city);
-
+		var stageFile:Bool = hasStageObjects();
 		phillyLightsColors = [0xFF31A2FD, 0xFF31FD8C, 0xFFFB33F5, 0xFFFD4531, 0xFFFBA633];
-		phillyWindow = new BGSprite('philly/window', city.x, city.y, 0.3, 0.3);
-		phillyWindow.setGraphicSize(Std.int(phillyWindow.width * 0.85));
-		phillyWindow.updateHitbox();
-		add(phillyWindow);
-		phillyWindow.alpha = 0;
 
-		if(!ClientPrefs.data.lowQuality) {
-			var streetBehind:BGSprite = new BGSprite('philly/behindTrain', -40, 50);
-			add(streetBehind);
+		// Without a stage file (or with one that has no sprites) the stage is built here, like vanilla.
+		if(!stageFile)
+		{
+			if(!ClientPrefs.data.lowQuality)
+				add(new BGSprite('stages/philly/sky', -100, 0, 0.1, 0.1));
+
+			var city:BGSprite = new BGSprite('stages/philly/city', -10, 0, 0.3, 0.3);
+			city.setGraphicSize(Std.int(city.width * 0.85));
+			city.updateHitbox();
+			add(city);
+
+			var window:BGSprite = new BGSprite('stages/philly/window', -10, 0, 0.3, 0.3);
+			window.setGraphicSize(Std.int(window.width * 0.85));
+			window.updateHitbox();
+			window.alpha = 0;
+			add(window);
+			phillyWindow = window;
+
+			if(!ClientPrefs.data.lowQuality)
+				add(new BGSprite('stages/philly/behindTrain', -40, 50));
 		}
 
 		phillyTrain = new PhillyTrain(2000, 360);
 		add(phillyTrain);
 
-		phillyStreet = new BGSprite('philly/street', -40, 50);
-		add(phillyStreet);
-	}
-	override function eventPushed(event:objects.Note.EventNote)
-	{
-		switch(event.event)
+		if(!stageFile)
 		{
-			case "Philly Glow":
-				blammedLightsBlack = new FlxSprite(FlxG.width * -0.5, FlxG.height * -0.5).makeGraphic(Std.int(FlxG.width * 2), Std.int(FlxG.height * 2), FlxColor.BLACK);
-				blammedLightsBlack.visible = false;
-				insert(members.indexOf(phillyStreet), blammedLightsBlack);
-
-				phillyWindowEvent = new BGSprite('philly/window', phillyWindow.x, phillyWindow.y, 0.3, 0.3);
-				phillyWindowEvent.setGraphicSize(Std.int(phillyWindowEvent.width * 0.85));
-				phillyWindowEvent.updateHitbox();
-				phillyWindowEvent.visible = false;
-				insert(members.indexOf(blammedLightsBlack) + 1, phillyWindowEvent);
-
-				phillyGlowGradient = new PhillyGlowGradient(-400, 225);
-				phillyGlowGradient.visible = false;
-				insert(members.indexOf(blammedLightsBlack) + 1, phillyGlowGradient);
-				if(!ClientPrefs.data.flashing) phillyGlowGradient.intendedAlpha = 0.7;
-
-				Paths.image('philly/particle'); //precache philly glow particle image
-				phillyGlowParticles = new FlxTypedGroup<PhillyGlowParticle>();
-				phillyGlowParticles.visible = false;
-				insert(members.indexOf(phillyGlowGradient) + 1, phillyGlowParticles);
+			var street:BGSprite = new BGSprite('stages/philly/street', -40, 50);
+			add(street);
+			phillyStreet = street;
 		}
+	}
+
+	// Runs after the PlayState added the sprites of the stage file, so they can be found now.
+	override function createPost()
+	{
+		if(hasStageObjects())
+		{
+			phillyWindow = findObject('phillyWindow', 'philly/window');
+			phillyStreet = findObject('phillyStreet', 'philly/street');
+
+			// In a stage file the train was added before every sprite (so it was hidden behind them).
+			// Vanilla order is: ... window, behindTrain, train, street, characters.
+			if(phillyTrain != null)
+			{
+				remove(phillyTrain, true);
+				var idx:Int = (phillyStreet != null) ? members.indexOf(phillyStreet) : -1;
+				if(idx >= 0) insert(idx, phillyTrain);
+				else addBehindGF(phillyTrain);
+			}
+		}
+
+		if(phillyWindow == null)
+		{
+			trace('[Philly] no phillyWindow in the stage, creating one');
+			var window:BGSprite = new BGSprite('stages/philly/window', -10, 0, 0.3, 0.3);
+			window.setGraphicSize(Std.int(window.width * 0.85));
+			window.updateHitbox();
+			if(phillyStreet != null && members.indexOf(phillyStreet) >= 0) insert(members.indexOf(phillyStreet), window);
+			else addBehindGF(window);
+			phillyWindow = window;
+		}
+
+		// the window is only visible when it lights up (the editor copy is saved at 100% opacity)
+		phillyWindow.alpha = 0;
 	}
 
 	override function update(elapsed:Float)
 	{
-		phillyWindow.alpha -= (Conductor.crochet / 1000) * elapsed * 1.5;
-		if(phillyGlowParticles != null)
-		{
-			phillyGlowParticles.forEachAlive(function(particle:PhillyGlowParticle)
-			{
-				if(particle.alpha <= 0)
-					particle.kill();
-			});
-		}
+		if(phillyWindow != null)
+			phillyWindow.alpha -= (Conductor.crochet / 1000) * elapsed * 1.5;
 	}
 
 	override function beatHit()
 	{
-		phillyTrain.beatHit(curBeat);
-		if (curBeat % 4 == 0)
+		if(phillyTrain != null) phillyTrain.beatHit(curBeat);
+
+		if(curBeat % 4 == 0 && phillyWindow != null)
 		{
 			curLight = FlxG.random.int(0, phillyLightsColors.length - 1, [curLight]);
 			phillyWindow.color = phillyLightsColors[curLight];
@@ -99,113 +103,19 @@ class Philly extends BaseStage
 		}
 	}
 
-	override function eventCalled(eventName:String, value1:String, value2:String, flValue1:Null<Float>, flValue2:Null<Float>, strumTime:Float)
+	/** Finds a sprite from the stage file by its name, or by the image it uses if the name was changed. */
+	function findObject(name:String, imageKey:String):FlxSprite
 	{
-		switch(eventName)
+		var obj:Dynamic = getStageObject(name);
+		if(obj != null && Std.isOfType(obj, FlxSprite)) return cast obj;
+
+		for (m in members)
 		{
-			case "Philly Glow":
-				if(flValue1 == null || flValue1 <= 0) flValue1 = 0;
-				var lightId:Int = Math.round(flValue1);
-
-				var chars:Array<Character> = [boyfriend, gf, dad];
-				switch(lightId)
-				{
-					case 0:
-						if(phillyGlowGradient.visible)
-						{
-							doFlash();
-							if(ClientPrefs.data.camZooms)
-							{
-								FlxG.camera.zoom += 0.5;
-								camHUD.zoom += 0.1;
-							}
-
-							blammedLightsBlack.visible = false;
-							phillyWindowEvent.visible = false;
-							phillyGlowGradient.visible = false;
-							phillyGlowParticles.visible = false;
-							curLightEvent = -1;
-
-							for (who in chars)
-							{
-								who.color = FlxColor.WHITE;
-							}
-							phillyStreet.color = FlxColor.WHITE;
-						}
-
-					case 1: //turn on
-						curLightEvent = FlxG.random.int(0, phillyLightsColors.length-1, [curLightEvent]);
-						var color:FlxColor = phillyLightsColors[curLightEvent];
-
-						if(!phillyGlowGradient.visible)
-						{
-							doFlash();
-							if(ClientPrefs.data.camZooms)
-							{
-								FlxG.camera.zoom += 0.5;
-								camHUD.zoom += 0.1;
-							}
-
-							blammedLightsBlack.visible = true;
-							blammedLightsBlack.alpha = 1;
-							phillyWindowEvent.visible = true;
-							phillyGlowGradient.visible = true;
-							phillyGlowParticles.visible = true;
-						}
-						else if(ClientPrefs.data.flashing)
-						{
-							var colorButLower:FlxColor = color;
-							colorButLower.alphaFloat = 0.25;
-							FlxG.camera.flash(colorButLower, 0.5, null, true);
-						}
-
-						var charColor:FlxColor = color;
-						if(!ClientPrefs.data.flashing) charColor.saturation *= 0.5;
-						else charColor.saturation *= 0.75;
-
-						for (who in chars)
-						{
-							who.color = charColor;
-						}
-						phillyGlowParticles.forEachAlive(function(particle:PhillyGlowParticle)
-						{
-							particle.color = color;
-						});
-						phillyGlowGradient.color = color;
-						phillyWindowEvent.color = color;
-
-						color.brightness *= 0.5;
-						phillyStreet.color = color;
-
-					case 2: // spawn particles
-						if(!ClientPrefs.data.lowQuality)
-						{
-							var particlesNum:Int = FlxG.random.int(8, 12);
-							var width:Float = (2000 / particlesNum);
-							var color:FlxColor = phillyLightsColors[curLightEvent];
-							for (j in 0...3)
-							{
-								for (i in 0...particlesNum)
-								{
-									var particle:PhillyGlowParticle = phillyGlowParticles.recycle(PhillyGlowParticle);
-									particle.x = -400 + width * i + FlxG.random.float(-width / 5, width / 5);
-									particle.y = phillyGlowGradient.originalY + 200 + (FlxG.random.float(0, 125) + j * 40);
-									particle.color = color;
-									particle.start();
-									phillyGlowParticles.add(particle);
-								}
-							}
-						}
-						phillyGlowGradient.bop();
-				}
+			if(m == null || !Std.isOfType(m, FlxSprite)) continue;
+			var spr:FlxSprite = cast m;
+			if(spr.graphic != null && spr.graphic.key != null && spr.graphic.key.indexOf(imageKey) >= 0)
+				return spr;
 		}
-	}
-
-	function doFlash()
-	{
-		var color:FlxColor = FlxColor.WHITE;
-		if(!ClientPrefs.data.flashing) color.alphaFloat = 0.5;
-
-		FlxG.camera.flash(color, 0.15, null, true);
+		return null;
 	}
 }

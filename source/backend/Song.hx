@@ -2,6 +2,7 @@ package backend;
 
 import haxe.Json;
 import lime.utils.Assets;
+import backend.AzChartCodec;
 
 import objects.Note;
 
@@ -148,8 +149,24 @@ class Song
 		#if MODS_ALLOWED
 		if(FileSystem.exists(_lastPath))
 			rawData = File.getContent(_lastPath);
-		else
 		#end
+		if(rawData == null)
+		{
+			var azPath:String = Paths.getPath('data/$formattedFolder/$formattedSong.azchart', TEXT, null, true);
+			#if MODS_ALLOWED
+			if(FileSystem.exists(azPath))
+			{
+				_lastPath = azPath;
+				rawData = File.getContent(azPath);
+			}
+			#end
+			if(rawData == null && Assets.exists(azPath, TEXT))
+			{
+				_lastPath = azPath;
+				rawData = Assets.getText(azPath);
+			}
+		}
+		if(rawData == null)
 			rawData = Assets.getText(_lastPath);
 
 		return rawData != null ? parseJSON(rawData, jsonInput) : null;
@@ -157,6 +174,9 @@ class Song
 
 	public static function parseJSON(rawData:String, ?nameForError:String = null, ?convertTo:String = 'psych_v1'):SwagSong
 	{
+		if(AzChartCodec.isAzChart(rawData))
+			return AzChartCodec.decode(rawData);
+
 		var songJson:SwagSong = cast Json.parse(rawData);
 		if(Reflect.hasField(songJson, 'song'))
 		{

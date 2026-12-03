@@ -75,9 +75,63 @@ class StageData {
 		forceNextDirectory = (stageFile != null) ? stageFile.directory : ''; //preventing crashes
 	}
 
+	/**
+	 * Picks the most recently saved stage file (.azstages / .json / .xml).
+	 * Before, .json always won over .xml, so saving from the editor as XML
+	 * (with new/duplicated sprites) was ignored when the stage was loaded again.
+	 */
 	public static function getStageFile(stage:String):StageFile {
+		#if MODS_ALLOWED
 		try
 		{
+			var azPath:String = Paths.getPath('stages/' + stage + '.azstages', TEXT, null, true);
+			var jsonPath:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
+			var xmlPath:String = Paths.getPath('stages/' + stage + '.xml', TEXT, null, true);
+
+			var best:String = null;
+			var bestTime:Float = -1;
+			for (p in [azPath, jsonPath, xmlPath])
+			{
+				if(!FileSystem.exists(p)) continue;
+				var t:Float = FileSystem.stat(p).mtime.getTime();
+				if(t > bestTime) // strictly newer, so on a tie the order az > json > xml is kept
+				{
+					best = p;
+					bestTime = t;
+				}
+			}
+
+			if(best != null)
+			{
+				var content:String = File.getContent(best);
+				if(best == azPath) return parseAzStage(content);
+				if(best == jsonPath) return cast tjson.TJSON.parse(content);
+				return parseStageXml(content);
+			}
+		}
+		catch(e:Dynamic)
+		{
+			trace('Could not load stage "$stage": $e');
+		}
+		return dummy();
+		#else
+		return getStageFileLegacy(stage);
+		#end
+	}
+
+	static function getStageFileLegacy(stage:String):StageFile {
+		try
+		{
+			var azPath:String = Paths.getPath('stages/' + stage + '.azstages', TEXT, null, true);
+			#if MODS_ALLOWED
+			if(FileSystem.exists(azPath))
+				return parseAzStage(File.getContent(azPath));
+			#else
+			if(Assets.exists(azPath))
+				return parseAzStage(Assets.getText(azPath));
+			#end
+
+			// JSON is the primary editable stage format. XML remains a legacy fallback.
 			var path:String = Paths.getPath('stages/' + stage + '.json', TEXT, null, true);
 			#if MODS_ALLOWED
 			if(FileSystem.exists(path))
@@ -86,6 +140,40 @@ class StageData {
 			if(Assets.exists(path))
 				return cast tjson.TJSON.parse(Assets.getText(path));
 			#end
+
+			var xmlPath:String = Paths.getPath('stages/' + stage + '.xml', TEXT, null, true);
+			#if MODS_ALLOWED
+			if(FileSystem.exists(xmlPath))
+				return parseStageXml(File.getContent(xmlPath));
+			#else
+			if(Assets.exists(xmlPath))
+				return parseStageXml(Assets.getText(xmlPath));
+			#end
+		}
+		catch(e:Dynamic) {}
+		return dummy();
+	}
+
+	/** .azstages is the engine's versioned stage container format. */
+	static function parseAzStage(data:String):StageFile
+	{
+		var container:Dynamic = haxe.Json.parse(data);
+		if(container != null && container.data != null)
+			return cast container.data;
+		return cast container;
+	}
+
+	/** Legacy XML exports contain the same stage data as JSON inside a CDATA node. */
+	static function parseStageXml(data:String):StageFile
+	{
+		var root:Xml = Xml.parse(data).firstElement();
+		if(root != null)
+		{
+			for(node in root)
+			{
+				if((node.nodeType == Xml.CData || node.nodeType == Xml.PCData) && node.nodeValue != null)
+					return cast tjson.TJSON.parse(node.nodeValue);
+			}
 		}
 		return dummy();
 	}
@@ -120,8 +208,6 @@ class StageData {
 		var addedObjects:Map<String, FlxSprite> = [];
 		for (num => data in objectList)
 		{
-			if (addedObjects.exists(data)) continue;
-
 			switch(data.type)
 			{
 				case 'gf', 'gfGroup':
@@ -203,7 +289,10 @@ class StageData {
 					}
 
 					if (group != null) group.add(spr);
-					addedObjects.set(data.name, spr);
+					// two objects with the same name used to overwrite each other in this map (and vanish from the editor)
+					var objKey:String = data.name;
+					if(objKey == null || addedObjects.exists(objKey)) objKey = (objKey != null ? objKey : 'object') + '_' + num;
+					addedObjects.set(objKey, spr);
 
 				default:
 					var err = '[Stage .JSON file] Unknown sprite type detected: ${data.type}';

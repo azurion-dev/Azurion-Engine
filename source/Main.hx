@@ -128,6 +128,7 @@ class Main extends Sprite
 				msgInfo += '${newPos.lineNumber}:';
 			}
 			msgInfo += ' $x';
+			states.ErrorState.showScriptError(msgInfo);
 			if (PlayState.instance != null)
 				PlayState.instance.addTextToDebug('ERROR: $msgInfo', FlxColor.RED);
 		}
@@ -146,6 +147,7 @@ class Main extends Sprite
 				msgInfo += '${newPos.lineNumber}:';
 			}
 			msgInfo += ' $x';
+			states.ErrorState.showScriptError(msgInfo);
 			if (PlayState.instance != null)
 				PlayState.instance.addTextToDebug('FATAL: $msgInfo', 0xFFBB0000);
 		}
@@ -174,11 +176,13 @@ class Main extends Sprite
 
 		#if html5
 		FlxG.autoPause = false;
-		FlxG.mouse.visible = false;
+		FlxG.mouse.visible = true;
 		#end
 
 		FlxG.fixedTimestep = false;
-		FlxG.game.focusLostFramerate = 60;
+		// Keep gameplay running while the window is unfocused, but cap the
+		// background update rate so it does not waste CPU.
+		FlxG.game.focusLostFramerate = 45;
 		FlxG.keys.preventDefaultKeys = [TAB];
 		
 		#if CRASH_HANDLER
@@ -213,8 +217,50 @@ class Main extends Sprite
 	// Code was entirely made by sqirra-rng for their fnf engine named "Izzy Engine", big props to them!!!
 	// very cool person for real they don't get enough credit for their work
 	#if CRASH_HANDLER
+	public static var crashHandled:Bool = false;
+	static var lastCrashPath:String = null;
+	static var notepadOpened:Bool = false;
+
+	public static function resetCrashFlags():Void
+	{
+		crashHandled = false;
+		notepadOpened = false;
+	}
+
+	// Safety net: opens the crash log in the system text editor (Notepad on Windows).
+	static function openLogInNotepad(path:String):Void
+	{
+		if(notepadOpened || path == null) return;
+		notepadOpened = true;
+		try
+		{
+			var full:String = FileSystem.fullPath(path);
+			#if windows
+			new sys.io.Process("notepad.exe", [full]);
+			#elseif mac
+			new sys.io.Process("open", ["-t", full]);
+			#else
+			new sys.io.Process("xdg-open", [full]);
+			#end
+		}
+		catch(ex:Dynamic) {}
+	}
+
 	function onCrash(e:UncaughtErrorEvent):Void
 	{
+		e.preventDefault();
+		e.stopImmediatePropagation();
+
+		// The broken state keeps updating every frame until the switch happens, which used to
+		// spam dozens of identical logs. Only handle the first crash; if we crash again and the
+		// crash screen still isn't up, fall back to Notepad right away.
+		if(crashHandled)
+		{
+			if(!Std.isOfType(FlxG.state, states.ErrorState)) openLogInNotepad(lastCrashPath);
+			return;
+		}
+		crashHandled = true;
+
 		var errMsg:String = "";
 		var path:String;
 		var callStack:Array<StackItem> = CallStack.exceptionStack(true);
@@ -223,7 +269,7 @@ class Main extends Sprite
 		dateNow = dateNow.replace(" ", "_");
 		dateNow = dateNow.replace(":", "'");
 
-		path = "./crash/" + "PsychEngine_" + dateNow + ".txt";
+		path = "./crash/" + "engine_" + dateNow + ".log";
 
 		for (stackItem in callStack)
 		{
@@ -242,21 +288,40 @@ class Main extends Sprite
 		#if officialBuild
 		errMsg += "\nPlease report this error to the GitHub page: https://github.com/ShadowMario/FNF-PsychEngine";
 		#end
-		errMsg += "\n\n> Crash Handler written by: sqirra-rng";
+		errMsg = "ENGINE CRASH LOG\n=================\n" + errMsg;
 
 		if (!FileSystem.exists("./crash/"))
 			FileSystem.createDirectory("./crash/");
 
 		File.saveContent(path, errMsg + "\n");
+		lastCrashPath = path;
 
 		Sys.println(errMsg);
 		Sys.println("Crash dump saved in " + Path.normalize(path));
 
-		Application.current.window.alert(errMsg, "Error!");
+		try { if(FlxG.sound.music != null) FlxG.sound.music.stop(); } catch(ex:Dynamic) {}
+
+		// Force the crash screen: skip the fade transition (it runs on top of the crashed
+		// state, which keeps crashing) and switch directly.
+		try
+		{
+			flixel.addons.transition.FlxTransitionableState.skipNextTransIn = true;
+			flixel.addons.transition.FlxTransitionableState.skipNextTransOut = true;
+			FlxG.switchState(new states.ErrorState(errMsg, null, null, true, path));
+		}
+		catch(ex:Dynamic)
+		{
+			openLogInNotepad(path);
+		}
+
+		// Watchdog: if the crash screen is not showing shortly after, open the log in Notepad.
+		haxe.Timer.delay(function() {
+			if(!Std.isOfType(FlxG.state, states.ErrorState)) openLogInNotepad(path);
+		}, 1500);
+
 		#if DISCORD_ALLOWED
-		DiscordClient.shutdown();
+		try { DiscordClient.shutdown(); } catch(ex:Dynamic) {}
 		#end
-		Sys.exit(1);
 	}
 	#end
 }

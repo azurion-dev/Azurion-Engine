@@ -3,19 +3,23 @@ package states.stages;
 class Spooky extends BaseStage
 {
 	var halloweenBG:BGSprite;
-	var halloweenWhite:BGSprite;
+	var stageCreatorHalloweenBG:FlxSprite;
+	var stageCreatorIdleAnimation:String;
 	override function create()
 	{
 		if(!ClientPrefs.data.lowQuality) {
-			halloweenBG = new BGSprite('halloween_bg', -200, -100, ['halloweem bg0', 'halloweem bg lightning strike']);
+			// High quality uses the normal frame and only plays the lightning
+			// animation when a thunder strike happens.
+			halloweenBG = new BGSprite('stages/spooky/halloween_bg', -200, -100, ['halloweem bg0', 'halloweem bg lightning strike']);
 		} else {
-			halloweenBG = new BGSprite('halloween_bg_low', -200, -100);
+			// Low quality uses the lightweight background without the thunder atlas.
+			halloweenBG = new BGSprite('stages/spooky/halloween_bg_low', -200, -100);
 		}
 		add(halloweenBG);
 
 		//PRECACHE SOUNDS
-		Paths.sound('thunder_1');
-		Paths.sound('thunder_2');
+		Paths.returnSound('images/stages/spooky/thunder_1');
+		Paths.returnSound('images/stages/spooky/thunder_2');
 
 		//Monster cutscene
 		if (isStoryMode && !seenCutscene)
@@ -29,11 +33,19 @@ class Spooky extends BaseStage
 	}
 	override function createPost()
 	{
-		halloweenWhite = new BGSprite(null, -800, -400, 0, 0);
-		halloweenWhite.makeGraphic(Std.int(FlxG.width * 2), Std.int(FlxG.height * 2), FlxColor.WHITE);
-		halloweenWhite.alpha = 0;
-		halloweenWhite.blend = ADD;
-		add(halloweenWhite);
+		// A stage-data object named halloween_bg replaces the built-in one.
+		// halloween_bg_low is intentionally not used for the lightning animation.
+		stageCreatorHalloweenBG = getStageObject('halloween_bg');
+		if(stageCreatorHalloweenBG != null)
+		{
+			if(halloweenBG != null)
+			{
+				remove(halloweenBG, true);
+				halloweenBG = null;
+			}
+			if(stageCreatorHalloweenBG.animation.curAnim != null)
+				stageCreatorIdleAnimation = stageCreatorHalloweenBG.animation.curAnim.name;
+		}
 	}
 
 	var lightningStrikeBeat:Int = 0;
@@ -48,8 +60,21 @@ class Spooky extends BaseStage
 
 	function lightningStrikeShit():Void
 	{
-		FlxG.sound.play(Paths.soundRandom('thunder_', 1, 2));
-		if(!ClientPrefs.data.lowQuality) halloweenBG.animation.play('halloweem bg lightning strike');
+		FlxG.sound.play(Paths.returnSound('images/stages/spooky/thunder_' + FlxG.random.int(1, 2)));
+		if(!ClientPrefs.data.lowQuality)
+		{
+			if(stageCreatorHalloweenBG != null && stageCreatorHalloweenBG.animation.getByName('lightning strike') != null)
+			{
+				stageCreatorHalloweenBG.animation.play('lightning strike', true);
+				stageCreatorHalloweenBG.animation.finishCallback = function(name:String)
+				{
+					if(name == 'lightning strike' && stageCreatorIdleAnimation != null)
+						stageCreatorHalloweenBG.animation.play(stageCreatorIdleAnimation, true);
+				};
+			}
+			else if(halloweenBG != null)
+				halloweenBG.animation.play('halloweem bg lightning strike', true);
+		}
 
 		lightningStrikeBeat = curBeat;
 		lightningOffset = FlxG.random.int(8, 24);
@@ -73,11 +98,6 @@ class Spooky extends BaseStage
 			}
 		}
 
-		if(ClientPrefs.data.flashing) {
-			halloweenWhite.alpha = 0.4;
-			FlxTween.tween(halloweenWhite, {alpha: 0.5}, 0.075);
-			FlxTween.tween(halloweenWhite, {alpha: 0}, 0.25, {startDelay: 0.15});
-		}
 	}
 
 	function monsterCutscene()
@@ -88,7 +108,7 @@ class Spooky extends BaseStage
 		FlxG.camera.focusOn(new FlxPoint(dad.getMidpoint().x + 150, dad.getMidpoint().y - 100));
 
 		// character anims
-		FlxG.sound.play(Paths.soundRandom('thunder_', 1, 2));
+		FlxG.sound.play(Paths.returnSound('images/stages/spooky/thunder_' + FlxG.random.int(1, 2)));
 		if(gf != null) gf.playAnim('scared', true);
 		boyfriend.playAnim('scared', true);
 

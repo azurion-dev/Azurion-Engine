@@ -52,7 +52,7 @@ class EditorPlayState extends MusicBeatSubstate
 	var songLength:Float = 0;
 	var songSpeed:Float = 1;
 	
-	var showCombo:Bool = false;
+	var showCombo:Bool = true;
 	var showComboNum:Bool = true;
 	var showRating:Bool = true;
 
@@ -138,7 +138,7 @@ class EditorPlayState extends MusicBeatSubstate
 		tipText.borderSize = 2;
 		tipText.scrollFactor.set();
 		add(tipText);
-		FlxG.mouse.visible = false;
+		FlxG.mouse.visible = true;
 		
 		generateSong();
 		_noteList = null;
@@ -507,14 +507,27 @@ class EditorPlayState extends MusicBeatSubstate
 	
 	private function cachePopUpScore()
 	{
-		var uiFolder:String = "";
-		if (PlayState.stageUI != "normal")
-			uiFolder = PlayState.uiPrefix + "UI/";
+		Paths.getSparrowAtlas('score/ratings');
+	}
 
-		for (rating in ratingsData)
-			Paths.image(uiFolder + rating.image + PlayState.uiPostfix);
-		for (i in 0...10)
-			Paths.image(uiFolder + 'num' + i + PlayState.uiPostfix);
+	private function createRatingPopupSprite(prefix:String):FlxSprite
+	{
+		var sprite:FlxSprite = new FlxSprite();
+		sprite.frames = Paths.getSparrowAtlas('score/ratings');
+		sprite.animation.addByPrefix('popup', prefix, 24, false);
+		sprite.animation.play('popup', true);
+		return sprite;
+	}
+
+	private function ratingPopupFrame(ratingName:String):String
+	{
+		switch(ratingName.toLowerCase())
+		{
+			case 'sick': return 'ratings wow';
+			case 'shit': return 'ratings shit';
+			case 'good' | 'bad': return 'ratings good';
+			default: return 'ratings good';
+		}
 	}
 
 	private function popUpScore(note:Note = null):Void
@@ -534,7 +547,7 @@ class EditorPlayState extends MusicBeatSubstate
 		}
 
 		var placement:Float = FlxG.width * 0.35;
-		var rating:FlxSprite = new FlxSprite();
+		var rating:FlxSprite;
 		var score:Int = 350;
 
 		//tryna do MS based judgment due to popular demand
@@ -550,33 +563,27 @@ class EditorPlayState extends MusicBeatSubstate
 
 		if(!note.ratingDisabled)
 			songHits++;
+		if(!ClientPrefs.data.showRatings || ClientPrefs.data.hideHud) return;
 
-		var uiFolder:String = "";
 		var antialias:Bool = ClientPrefs.data.antialiasing;
-		if (PlayState.stageUI != "normal")
-		{
-			uiFolder = PlayState.uiPrefix + "UI/";
-			antialias = !PlayState.isPixelStage;
-		}
-
-		rating.loadGraphic(Paths.image(uiFolder + daRating.image + PlayState.uiPostfix));
+		rating = createRatingPopupSprite(ratingPopupFrame(daRating.name));
 		rating.screenCenter();
 		rating.x = placement - 40;
 		rating.y -= 60;
 		rating.acceleration.y = 550 * playbackRate * playbackRate;
 		rating.velocity.y -= FlxG.random.int(140, 175) * playbackRate;
 		rating.velocity.x -= FlxG.random.int(0, 10) * playbackRate;
-		rating.visible = (!ClientPrefs.data.hideHud && showRating);
+		rating.visible = showRating;
 		rating.x += ClientPrefs.data.comboOffset[0];
 		rating.y -= ClientPrefs.data.comboOffset[1];
 		rating.antialiasing = antialias;
 
-		var comboSpr:FlxSprite = new FlxSprite().loadGraphic(Paths.image(uiFolder + 'combo' + PlayState.uiPostfix));
+		var comboSpr:FlxSprite = createRatingPopupSprite('ratings combo');
 		comboSpr.screenCenter();
 		comboSpr.x = placement;
 		comboSpr.acceleration.y = FlxG.random.int(200, 300) * playbackRate * playbackRate;
 		comboSpr.velocity.y -= FlxG.random.int(140, 160) * playbackRate;
-		comboSpr.visible = (!ClientPrefs.data.hideHud && showCombo);
+		comboSpr.visible = showCombo;
 		comboSpr.x += ClientPrefs.data.comboOffset[0];
 		comboSpr.y -= ClientPrefs.data.comboOffset[1];
 		comboSpr.antialiasing = antialias;
@@ -606,7 +613,7 @@ class EditorPlayState extends MusicBeatSubstate
 		var separatedScore:String = Std.string(combo).lpad('0', 3);
 		for (i in 0...separatedScore.length)
 		{
-			var numScore:FlxSprite = new FlxSprite().loadGraphic(Paths.image(uiFolder + 'num' + Std.parseInt(separatedScore.charAt(i)) + PlayState.uiPostfix));
+			var numScore:FlxSprite = createRatingPopupSprite('ratings ' + Std.parseInt(separatedScore.charAt(i)));
 			numScore.screenCenter();
 			numScore.x = placement + (43 * daLoop) - 90 + ClientPrefs.data.comboOffset[2];
 			numScore.y += 80 - ClientPrefs.data.comboOffset[3];

@@ -5,12 +5,13 @@ class PhillyGlowGradient extends FlxSprite
 	public var originalY:Float;
 	public var originalHeight:Int = 400;
 	public var intendedAlpha:Float = 1;
+	public var riseSpeed:Float = 420; // pixels per second the glow climbs
 	public function new(x:Float, y:Float)
 	{
 		super(x, y);
 		originalY = y;
 
-		loadGraphic(Paths.image('philly/gradient')); //This shit was refusing to properly load FlxGradient so fuck it
+		loadGraphic(Paths.image('stages/philly/gradient')); //This shit was refusing to properly load FlxGradient so fuck it
 		scrollFactor.set(0, 0.75);
 		setGraphicSize(2000, originalHeight);
 		updateHitbox();
@@ -19,18 +20,13 @@ class PhillyGlowGradient extends FlxSprite
 
 	override function update(elapsed:Float)
 	{
-		var newHeight:Int = Math.round(height - 1000 * elapsed);
-		if(newHeight > 0)
+		// while the glow is on, it keeps climbing from the bottom and starts again below when it leaves the top
+		if(visible)
 		{
 			alpha = intendedAlpha;
-			setGraphicSize(2000, newHeight);
-			updateHitbox();
-			y = originalY + (originalHeight - height);
-		}
-		else
-		{
-			alpha = 0;
-			y = -5000;
+			y -= riseSpeed * elapsed;
+			if(y < originalY - originalHeight)
+				y = originalY + originalHeight * 0.5;
 		}
 
 		super.update(elapsed);
@@ -40,7 +36,7 @@ class PhillyGlowGradient extends FlxSprite
 	{
 		setGraphicSize(2000, originalHeight);
 		updateHitbox();
-		y = originalY;
+		y = originalY + originalHeight * 0.5; // restart from the bottom half
 		alpha = intendedAlpha;
 	}
 }

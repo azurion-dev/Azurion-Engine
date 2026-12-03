@@ -56,7 +56,7 @@ class BaseStage extends FlxBasic
 		}
 		else 
 		{
-			game.stages.push(this);
+			if(onPlayState) game.stages.push(this);
 			super();
 			create();
 		}
@@ -114,6 +114,22 @@ class BaseStage extends FlxBasic
 
 	public function getStageObject(name:String) //Objects can only be accessed *after* create(), use createPost() if you want to mess with them on init
 		return game.variables.get(name);
+
+	/** True when the stage data provides at least one visual object. */
+	public function hasStageObjects():Bool
+	{
+		if(PlayState.SONG == null) return false; // not playing a song (ex: Adjust Delay and Combo menu)
+		var data:StageData.StageFile = StageData.getStageFile(PlayState.SONG.stage);
+		if(data == null || data.objects == null) return false;
+		for(object in data.objects)
+		{
+			if(object != null && object.type != 'gf' && object.type != 'gfGroup'
+				&& object.type != 'dad' && object.type != 'dadGroup'
+				&& object.type != 'boyfriend' && object.type != 'boyfriendGroup')
+				return true;
+		}
+		return false;
+	}
 
 	//start/end callback functions
 	public function setStartCallback(myfn:Void->Void)

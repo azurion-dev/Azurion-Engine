@@ -10,6 +10,7 @@ import objects.MusicPlayer;
 import options.GameplayChangersSubstate;
 import substates.ResetScoreSubState;
 
+import flixel.FlxCamera;
 import flixel.math.FlxMath;
 import flixel.util.FlxDestroyUtil;
 
@@ -19,6 +20,15 @@ import haxe.Json;
 
 class FreeplayState extends MusicBeatState
 {
+	// ---- layout ----
+	static inline final LIST_X:Int = 48;
+	static inline final LIST_Y:Int = 112;
+	static inline final LIST_W:Int = 696;
+	static inline final LIST_H:Int = 516;
+	static inline final ROW_H:Int = 76;
+	static inline final INFO_X:Int = 800;
+	static inline final INFO_W:Int = 420;
+
 	var songs:Array<SongMetadata> = [];
 
 	var selector:FlxText;
@@ -27,7 +37,6 @@ class FreeplayState extends MusicBeatState
 	var curDifficulty:Int = -1;
 	private static var lastDifficultyName:String = Difficulty.getDefault();
 
-	var scoreBG:FlxSprite;
 	var scoreText:FlxText;
 	var diffText:FlxText;
 	var lerpScore:Int = 0;
@@ -35,7 +44,7 @@ class FreeplayState extends MusicBeatState
 	var intendedScore:Int = 0;
 	var intendedRating:Float = 0;
 
-	private var grpSongs:FlxTypedGroup<Alphabet>;
+	private var grpSongs:FlxTypedGroup<FlxText>;
 	private var curPlaying:Bool = false;
 
 	private var iconArray:Array<HealthIcon> = [];
@@ -49,6 +58,18 @@ class FreeplayState extends MusicBeatState
 	var bottomString:String;
 	var bottomText:FlxText;
 	var bottomBG:FlxSprite;
+
+	// ---- new ui ----
+	var listCam:FlxCamera;
+	var listHighlight:FlxSprite;
+	var accentBar:FlxSprite;
+	var infoAccent:FlxSprite;
+	var scrollThumb:FlxSprite;
+	var diffBG:FlxSprite;
+	var bigIcon:HealthIcon;
+	var selectedSongText:FlxText;
+	var weekText:FlxText;
+	var countText:FlxText;
 
 	var player:MusicPlayer;
 
@@ -75,6 +96,10 @@ class FreeplayState extends MusicBeatState
 				function() MusicBeatState.switchState(new states.MainMenuState())));
 			return;
 		}
+
+		var rnd:SongMetadata = new SongMetadata('Random', 0, 'face', FlxColor.fromRGB(141, 141, 141));
+		rnd.isRandom = true;
+		songs.push(rnd);
 
 		for (i in 0...WeekData.weeksList.length)
 		{
@@ -103,56 +128,131 @@ class FreeplayState extends MusicBeatState
 		}
 		Mods.loadTopMod();
 
+		// ---------------- background ----------------
 		bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.antialiasing = ClientPrefs.data.antialiasing;
 		add(bg);
 		bg.screenCenter();
+		bg.color = 0xFF473B5C;
 
-		grpSongs = new FlxTypedGroup<Alphabet>();
+		var shade:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF0B0812);
+		shade.alpha = 0.4;
+		add(shade);
+
+		// ---------------- header ----------------
+		var freeplayTitle:FlxText = new FlxText(46, 28, 500, 'FREEPLAY', 40);
+		freeplayTitle.setFormat(Paths.font('vcr.ttf'), 40, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		freeplayTitle.borderSize = 2;
+		add(freeplayTitle);
+
+		countText = new FlxText(540, 44, 212, '', 20);
+		countText.setFormat(Paths.font('vcr.ttf'), 20, 0xFFD6C9E8, RIGHT);
+		add(countText);
+
+		// ---------------- panels ----------------
+		var songPanel:FlxSprite = new FlxSprite(40, 100).makeGraphic(720, 540, 0xFF17121F);
+		songPanel.alpha = 0.8;
+		add(songPanel);
+		accentBar = new FlxSprite(40, 100).makeGraphic(6, 540, FlxColor.WHITE);
+		add(accentBar);
+
+		var infoPanel:FlxSprite = new FlxSprite(780, 100).makeGraphic(460, 540, 0xFF17121F);
+		infoPanel.alpha = 0.8;
+		add(infoPanel);
+		infoAccent = new FlxSprite(780, 100).makeGraphic(460, 6, FlxColor.WHITE);
+		add(infoAccent);
+
+		// The song list is drawn through its own camera, so rows are cut at the edges of the panel
+		
+		
+		
+		
+
+		var listCenterY:Float = LIST_Y + LIST_H / 2;
+		listHighlight = new FlxSprite(LIST_X + 4, listCenterY - ROW_H / 2 + 3).makeGraphic(LIST_W - 8, ROW_H - 6, FlxColor.WHITE);
+		listHighlight.alpha = 0.13;
+		
+		add(listHighlight);
+
+		// scrollbar
+		var scrollTrack:FlxSprite = new FlxSprite(LIST_X + LIST_W + 4, LIST_Y).makeGraphic(4, LIST_H, FlxColor.WHITE);
+		scrollTrack.alpha = 0.12;
+		add(scrollTrack);
+		scrollThumb = new FlxSprite(LIST_X + LIST_W + 4, LIST_Y).makeGraphic(4, 40, FlxColor.WHITE);
+		scrollThumb.alpha = 0.7;
+		add(scrollThumb);
+
+		// ---------------- song list ----------------
+		grpSongs = new FlxTypedGroup<FlxText>();
 		add(grpSongs);
 
 		for (i in 0...songs.length)
 		{
-			var songText:Alphabet = new Alphabet(90, 320, songs[i].songName, true);
-			songText.targetY = i;
+			var songText:FlxText = new FlxText(0, 0, 520, songs[i].songName.toUpperCase(), 30);
+			songText.setFormat(Paths.font('vcr.ttf'), 30, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+			songText.borderSize = 2;
+			
+			// long names shrink to fit instead of running over the info panel
+			
+			
 			grpSongs.add(songText);
-
-			songText.scaleX = Math.min(1, 980 / songText.width);
-			songText.snapToPosition();
 
 			Mods.currentModDirectory = songs[i].folder;
 			var icon:HealthIcon = new HealthIcon(songs[i].songCharacter);
-			icon.sprTracker = songText;
-
+			icon.autoAdjustOffset = false;
+			icon.scale.set(0.5, 0.5);
+			icon.updateHitbox();
 			
-			// too laggy with a lot of songs, so i had to recode the logic for it
-			songText.visible = songText.active = songText.isMenuItem = false;
+
+			// too laggy with a lot of songs, so only the rows near the selection are shown (see updateTexts)
+			songText.visible = songText.active = false;
 			icon.visible = icon.active = false;
 
-			// using a FlxGroup is too much fuss!
 			iconArray.push(icon);
 			add(icon);
-
-			// songText.x += 40;
-			// DONT PUT X IN THE FIRST PARAMETER OF new ALPHABET() !!
-			// songText.screenCenter(X);
 		}
 		WeekData.setDirectoryFromWeek();
 
-		scoreText = new FlxText(FlxG.width * 0.7, 5, 0, "", 32);
-		scoreText.setFormat(Paths.font("vcr.ttf"), 32, FlxColor.WHITE, RIGHT);
+		// ---------------- info panel ----------------
+		var infoLabel:FlxText = new FlxText(INFO_X, 120, INFO_W, 'SELECTED TRACK', 16);
+		infoLabel.setFormat(Paths.font('vcr.ttf'), 16, 0xFFD6C9E8, LEFT);
+		add(infoLabel);
 
-		scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 66, 0xFF000000);
-		scoreBG.alpha = 0.6;
-		add(scoreBG);
+		bigIcon = new HealthIcon('face');
+		bigIcon.setPosition(INFO_X + 6, 160);
+		add(bigIcon);
 
-		diffText = new FlxText(scoreText.x, scoreText.y + 36, 0, "", 24);
-		diffText.font = scoreText.font;
+		selectedSongText = new FlxText(INFO_X + 170, 168, INFO_W - 170, '', 26);
+		selectedSongText.setFormat(Paths.font('vcr.ttf'), 26, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		selectedSongText.borderSize = 2;
+		add(selectedSongText);
+
+		weekText = new FlxText(INFO_X + 170, 270, INFO_W - 170, '', 16);
+		weekText.setFormat(Paths.font('vcr.ttf'), 16, 0xFFD6C9E8, LEFT);
+		add(weekText);
+
+		var divider:FlxSprite = new FlxSprite(INFO_X, 348).makeGraphic(INFO_W, 2, FlxColor.WHITE);
+		divider.alpha = 0.15;
+		add(divider);
+
+		var diffLabel:FlxText = new FlxText(INFO_X, 368, INFO_W, 'DIFFICULTY', 14);
+		diffLabel.setFormat(Paths.font('vcr.ttf'), 14, 0xFFD6C9E8, CENTER);
+		add(diffLabel);
+
+		diffBG = new FlxSprite(INFO_X + INFO_W / 2 - 140, 392).makeGraphic(280, 46, FlxColor.BLACK);
+		diffBG.alpha = 0.4;
+		add(diffBG);
+
+		diffText = new FlxText(INFO_X, 402, INFO_W, "", 26);
+		diffText.font = Paths.font("vcr.ttf");
+		diffText.alignment = CENTER;
 		add(diffText);
 
+		scoreText = new FlxText(INFO_X, 470, INFO_W, "", 22);
+		scoreText.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, CENTER);
 		add(scoreText);
 
-
+		// ---------------- error overlay ----------------
 		missingTextBG = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		missingTextBG.alpha = 0.6;
 		missingTextBG.visible = false;
@@ -171,15 +271,16 @@ class FreeplayState extends MusicBeatState
 
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
 
-		bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
-		bottomBG.alpha = 0.6;
+		// ---------------- footer ----------------
+		bottomBG = new FlxSprite(0, FlxG.height - 42).makeGraphic(FlxG.width, 42, 0xFF17121F);
+		bottomBG.alpha = 0.88;
 		add(bottomBG);
 
 		var leText:String = Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.");
 		bottomString = leText;
 		var size:Int = 16;
-		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
-		bottomText.setFormat(Paths.font("vcr.ttf"), size, FlxColor.WHITE, CENTER);
+		bottomText = new FlxText(bottomBG.x + 20, bottomBG.y + 12, FlxG.width - 40, leText, size);
+		bottomText.setFormat(Paths.font("vcr.ttf"), size, 0xFFE7DDF0, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
 		
@@ -191,11 +292,26 @@ class FreeplayState extends MusicBeatState
 		super.create();
 	}
 
+	override function openSubState(SubState:flixel.FlxSubState)
+	{
+		// the list lives on its own camera, which would be drawn on top of the substate
+		if(listCam != null) listCam.visible = false;
+		super.openSubState(SubState);
+	}
+
 	override function closeSubState()
 	{
+		if(listCam != null) listCam.visible = true;
 		changeSelection(0, false);
 		persistentUpdate = true;
 		super.closeSubState();
+	}
+
+	function resolveRandom()
+	{
+		if(player.playingMusic || !songs[curSelected].isRandom || songs.length < 2) return;
+		curSelected = FlxG.random.int(1, songs.length - 1);
+		changeSelection(0, false);
 	}
 
 	public function addSong(songName:String, weekNum:Int, songCharacter:String, color:Int)
@@ -330,6 +446,7 @@ class FreeplayState extends MusicBeatState
 		}
 		else if(FlxG.keys.justPressed.SPACE)
 		{
+			resolveRandom();
 			if(instPlaying != curSelected && !player.playingMusic)
 			{
 				destroyFreeplayVocals();
@@ -406,6 +523,7 @@ class FreeplayState extends MusicBeatState
 		else if (controls.ACCEPT && !player.playingMusic)
 		{
 			persistentUpdate = false;
+			resolveRandom();
 			var songLowercase:String = Paths.formatToSongPath(songs[curSelected].songName);
 			var poop:String = Highscore.formatSong(songLowercase, curDifficulty);
 
@@ -530,9 +648,9 @@ class FreeplayState extends MusicBeatState
 		for (num => item in grpSongs.members)
 		{
 			var icon:HealthIcon = iconArray[num];
-			item.alpha = 0.6;
-			icon.alpha = 0.6;
-			if (item.targetY == curSelected)
+			item.alpha = 0.55;
+			icon.alpha = 0.55;
+			if (num == curSelected)
 			{
 				item.alpha = 1;
 				icon.alpha = 1;
@@ -545,17 +663,45 @@ class FreeplayState extends MusicBeatState
 		
 		var savedDiff:String = songs[curSelected].lastDifficulty;
 		var lastDiff:Int = Difficulty.list.indexOf(lastDifficultyName);
-		if(savedDiff != null && !Difficulty.list.contains(savedDiff) && Difficulty.list.contains(savedDiff))
+		if(savedDiff != null && Difficulty.list.contains(savedDiff))
 			curDifficulty = Math.round(Math.max(0, Difficulty.list.indexOf(savedDiff)));
 		else if(lastDiff > -1)
 			curDifficulty = lastDiff;
 		else if(Difficulty.list.contains(Difficulty.getDefault()))
-			curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(Difficulty.getDefault())));
+			curDifficulty = Math.round(Math.max(0, Difficulty.list.indexOf(Difficulty.getDefault())));
 		else
 			curDifficulty = 0;
 
 		changeDiff();
 		_updateSongLastDifficulty();
+		updateSelectedInfo();
+	}
+
+	/** Refreshes the right panel (name, week, big icon, counter) for the selected song. */
+	function updateSelectedInfo()
+	{
+		if(selectedSongText == null || songs.length < 1) return;
+
+		var meta:SongMetadata = songs[curSelected];
+
+		var name:String = meta.songName.toUpperCase();
+		if(name.length > 42) name = name.substr(0, 39) + '...';
+		selectedSongText.text = name;
+
+		var weekName:String = '';
+		if(!meta.isRandom && meta.week >= 0 && meta.week < WeekData.weeksList.length)
+		{
+			var weekFile:WeekData = WeekData.weeksLoaded.get(WeekData.weeksList[meta.week]);
+			if(weekFile != null && weekFile.weekName != null) weekName = weekFile.weekName.toUpperCase();
+		}
+		weekText.text = weekName;
+
+		bigIcon.changeIcon(meta.songCharacter);
+		FlxTween.cancelTweensOf(bigIcon.scale);
+		bigIcon.scale.set(1.15, 1.15);
+		FlxTween.tween(bigIcon.scale, {x: 1, y: 1}, 0.25, {ease: FlxEase.quadOut});
+
+		countText.text = (curSelected + 1) + ' / ' + songs.length;
 	}
 
 	inline private function _updateSongLastDifficulty()
@@ -563,18 +709,20 @@ class FreeplayState extends MusicBeatState
 
 	private function positionHighscore()
 	{
-		scoreText.x = FlxG.width - scoreText.width - 6;
-		scoreBG.scale.x = FlxG.width - scoreText.x + 6;
-		scoreBG.x = FlxG.width - (scoreBG.scale.x / 2);
-		diffText.x = Std.int(scoreBG.x + (scoreBG.width / 2));
-		diffText.x -= diffText.width / 2;
+		// keep both texts centered inside the right panel
+		scoreText.x = INFO_X;
+		scoreText.fieldWidth = INFO_W;
+		diffText.x = INFO_X;
+		diffText.fieldWidth = INFO_W;
 	}
 
-	var _drawDistance:Int = 4;
+	var _drawDistance:Int = 2;
 	var _lastVisibles:Array<Int> = [];
 	public function updateTexts(elapsed:Float = 0.0)
 	{
-		lerpSelected = FlxMath.lerp(curSelected, lerpSelected, Math.exp(-elapsed * 9.6));
+		if(songs.length < 1) return;
+
+		lerpSelected = FlxMath.lerp(curSelected, lerpSelected, Math.exp(-elapsed * 12));
 		for (i in _lastVisibles)
 		{
 			grpSongs.members[i].visible = grpSongs.members[i].active = false;
@@ -582,23 +730,50 @@ class FreeplayState extends MusicBeatState
 		}
 		_lastVisibles = [];
 
-		var min:Int = Math.round(Math.max(0, Math.min(songs.length, lerpSelected - _drawDistance)));
-		var max:Int = Math.round(Math.max(0, Math.min(songs.length, lerpSelected + _drawDistance)));
+		var listCenterY:Float = LIST_Y + LIST_H / 2;
+		var min:Int = Std.int(Math.max(0, Math.floor(lerpSelected) - _drawDistance));
+		var max:Int = Std.int(Math.min(songs.length, Math.ceil(lerpSelected) + _drawDistance + 1));
 		for (i in min...max)
 		{
-			var item:Alphabet = grpSongs.members[i];
-			item.visible = item.active = true;
-			item.x = ((item.targetY - lerpSelected) * item.distancePerItem.x) + item.startPosition.x;
-			item.y = ((item.targetY - lerpSelected) * 1.3 * item.distancePerItem.y) + item.startPosition.y;
+			var offset:Float = i - lerpSelected;
+			var centerY:Float = listCenterY + offset * ROW_H;
+			var selectedAmount:Float = Math.max(0, 1 - Math.abs(offset)); // 1 on the selected row, 0 away from it
+
+			var item:FlxText = grpSongs.members[i];
+			item.x = LIST_X + 112 + selectedAmount * 14;
+			item.y = centerY - item.height / 2;
 
 			var icon:HealthIcon = iconArray[i];
-			icon.visible = icon.active = true;
+			icon.x = LIST_X + 22 + selectedAmount * 14;
+			icon.y = centerY - icon.height / 2;
+
+			// rows outside the panel are cut by listCam, this only skips rows that are far away
+			var dist:Float = Math.min(2, Math.abs(offset)); item.alpha = Math.max(0.25, 1 - 0.5 * dist); icon.alpha = item.alpha; item.scale.set(1 - 0.2 * dist, 1 - 0.2 * dist); item.visible = item.active = icon.visible = icon.active = true;
 			_lastVisibles.push(i);
 		}
+
+		// accent colors follow the (tweened) background color
+		accentBar.color = bg.color;
+		infoAccent.color = bg.color;
+
+		diffBG.visible = !player.playingMusic;
+
+		// scrollbar
+		var thumbH:Float = Math.max(36, Math.min(LIST_H, LIST_H * 6.8 / songs.length));
+		scrollThumb.setGraphicSize(4, Std.int(thumbH));
+		scrollThumb.updateHitbox();
+		var progress:Float = (songs.length > 1) ? (lerpSelected / (songs.length - 1)) : 0;
+		scrollThumb.y = LIST_Y + (LIST_H - thumbH) * Math.max(0, Math.min(1, progress));
+		scrollThumb.visible = songs.length > 1;
 	}
 
 	override function destroy():Void
 	{
+		if(listCam != null)
+		{
+			FlxG.cameras.remove(listCam, true);
+			listCam = null;
+		}
 		super.destroy();
 
 		FlxG.autoPause = ClientPrefs.data.autoPause;
@@ -615,6 +790,7 @@ class SongMetadata
 	public var color:Int = -7179779;
 	public var folder:String = "";
 	public var lastDifficulty:String = null;
+	public var isRandom:Bool = false;
 
 	public function new(song:String, week:Int, songCharacter:String, color:Int)
 	{

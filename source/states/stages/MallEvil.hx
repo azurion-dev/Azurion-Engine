@@ -6,16 +6,17 @@ class MallEvil extends BaseStage
 {
 	override function create()
 	{
+		var xmlVisuals:Bool = hasStageObjects();
 		var bg:BGSprite = new BGSprite('christmas/evilBG', -400, -500, 0.2, 0.2);
 		bg.setGraphicSize(Std.int(bg.width * 0.8));
 		bg.updateHitbox();
-		add(bg);
+		if(!xmlVisuals) add(bg);
 
 		var evilTree:BGSprite = new BGSprite('christmas/evilTree', 300, -300, 0.2, 0.2);
-		add(evilTree);
+		if(!xmlVisuals) add(evilTree);
 
 		var evilSnow:BGSprite = new BGSprite('christmas/evilSnow', -200, 700);
-		add(evilSnow);
+		if(!xmlVisuals) add(evilSnow);
 		setDefaultGF('gf-christmas');
 		
 		//Winter Horrorland cutscene

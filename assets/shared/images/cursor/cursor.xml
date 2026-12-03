@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<TextureAtlas imagePath="cursor.png">
+<SubTexture name="cursor cross0000" x="479" y="221" width="32" height="32" frameX="0" frameY="0" frameWidth="32" frameHeight="32" />
+<SubTexture name="cursor no0000" x="0" y="0" width="150" height="150" frameX="0" frameY="0" frameWidth="150" frameHeight="150" />
+<SubTexture name="cursor crus0000" x="511" y="221" width="32" height="32" frameX="0" frameY="0" frameWidth="32" frameHeight="32" />
+<SubTexture name="cursor default0000" x="479" y="253" width="32" height="32" frameX="0" frameY="0" frameWidth="32" frameHeight="32" />
+<SubTexture name="cursor eraser0000" x="422" y="0" width="150" height="133" frameX="0" frameY="0" frameWidth="150" frameHeight="133" />
+<SubTexture name="cursor grabbing0000" x="364" y="150" width="31" height="25" frameX="-1" frameY="-7" frameWidth="32" frameHeight="32" />
+<SubTexture name="cursor wait0000" x="150" y="0" width="122" height="150" frameX="0" frameY="0" frameWidth="122" frameHeight="150" />
+<SubTexture name="cursor select0000" x="511" y="253" width="32" height="32" frameX="0" frameY="0" frameWidth="32" frameHeight="32" />
+<SubTexture name="cursor scroll0000" x="272" y="0" width="150" height="150" frameX="0" frameY="0" frameWidth="150" frameHeight="150" />
+<SubTexture name="cursor text0000" x="0" y="150" width="88" height="150" frameX="0" frameY="0" frameWidth="88" frameHeight="150" />
+<SubTexture name="cursor textvertical0000" x="422" y="133" width="150" height="88" frameX="0" frameY="0" frameWidth="150" frameHeight="88" />
+<SubTexture name="cursor zoom0000" x="88" y="150" width="122" height="150" frameX="0" frameY="0" frameWidth="122" frameHeight="150" />
+<SubTexture name="cursor zoomout0000" x="210" y="150" width="122" height="150" frameX="0" frameY="0" frameWidth="122" frameHeight="150" />
+<SubTexture name="cursor arrow0000" x="422" y="221" width="57" height="66" frameX="-9" frameY="-17" frameWidth="100" frameHeight="100" />
+<SubTexture name="cursor ball0000" x="332" y="150" width="32" height="32" frameX="-34" frameY="-34" frameWidth="100" frameHeight="100" />
+</TextureAtlas>
