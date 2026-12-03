@@ -2622,6 +2622,8 @@ class PlayState extends MusicBeatState
 			popupX = FlxMath.bound(gfPosition.x + gf.width * 0.55, 20, FlxG.width - 360);
 			popupY = FlxMath.bound(gfPosition.y + gf.height * 0.2, 60, FlxG.height - 190);
 		}
+		popupX += ClientPrefs.data.comboOffset[0];
+		popupY -= ClientPrefs.data.comboOffset[1];
 
 		if(ratingPopupRating == null)
 		{
@@ -2662,13 +2664,13 @@ class PlayState extends MusicBeatState
 		var digitSpacing:Float = 32;
 		ratingPopupRating.x = popupX;
 		ratingPopupRating.y = popupY;
-		ratingPopupCombo.x = popupX + comboText.length * digitSpacing + 12;
-		ratingPopupCombo.y = popupY + 75;
+		ratingPopupCombo.x = popupX + comboText.length * digitSpacing + 12 + ClientPrefs.data.comboOffset[2];
+		ratingPopupCombo.y = popupY + 75 - ClientPrefs.data.comboOffset[3];
 		for(i in 0...comboText.length)
 		{
 			setRatingPopupAnimation(ratingPopupDigits[i], 'ratings ' + comboText.charAt(i));
-			ratingPopupDigits[i].x = popupX + i * digitSpacing;
-			ratingPopupDigits[i].y = popupY + 80;
+			ratingPopupDigits[i].x = popupX + i * digitSpacing + ClientPrefs.data.comboOffset[2];
+			ratingPopupDigits[i].y = popupY + 80 - ClientPrefs.data.comboOffset[3];
 		}
 
 		var popupParts:Array<FlxSprite> = [ratingPopupRating, ratingPopupCombo];
